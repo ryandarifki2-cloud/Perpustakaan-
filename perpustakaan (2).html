@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 DigitalLibrary — Perpustakaan Digital</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #e6b84a;
+    --accent2: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --radius: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+
+  .logo span { color: var(--text); }
+
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .nav-tab {
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .nav-tab:hover { background: var(--surface2); color: var(--text); }
+  .nav-tab.active { background: var(--accent); color: #0d1117; font-weight: 700; }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: 16px;
+  }
+
+  .btn {
+    padding: 7px 16px;
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0d1117;
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover { background: #f0c85e; }
+  .btn-ghost { background: transparent; color: var(--text); }
+  .btn-ghost:hover { background: var(--surface2); }
+
+  /* LAYOUT */
+  .app-layout {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sidebar-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .sidebar-card h3 {
+    padding: 12px 16px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .stat-item {
+    background: var(--surface);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .category-list { padding: 8px 0; }
+
+  .cat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+  }
+
+  .cat-item:hover { background: var(--surface2); }
+  .cat-item.active { background: rgba(230,184,74,0.12); color: var(--accent); }
+
+  .cat-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 10px;
+    flex-shrink: 0;
+  }
+
+  .cat-name { flex: 1; }
+
+  .badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1px 8px;
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+  }
+
+  /* MAIN */
+  .main-content { display: flex; flex-direction: column; gap: 20px; }
+
+  /* HERO BANNER */
+  .hero {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0d1117 50%, #1a1220 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(230,184,74,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .hero::after {
+    content: '📚';
+    position: absolute;
+    right: 32px; bottom: 16px;
+    font-size: 5rem;
+    opacity: 0.12;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 em { color: var(--accent); font-style: italic; }
+
+  .hero p { color: var(--muted); font-size: 0.95rem; max-width: 500px; line-height: 1.6; }
+
+  /* TOOLBAR */
+  .toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .search-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px 9px 36px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .search-input:focus { border-color: var(--accent2); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .sort-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* BOOK GRID */
+  .book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .book-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    animation: fadeIn 0.4s ease both;
+  }
+
+  .book-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: 0 8px 24px rgba(230,184,74,0.12);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .book-cover {
+    height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .book-cover::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 40px;
+    background: linear-gradient(to top, var(--surface), transparent);
+  }
+
+  .book-meta { padding: 14px; }
+
+  .book-title {
+    font-weight: 700;
+    font-size: 0.92rem;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.4;
+  }
+
+  .book-author {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .book-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .book-cat {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .avail-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
+
+  .unavail-dot { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--muted);
+  }
+
+  .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; display: block; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 90%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+  }
+
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+
+  .modal-close:hover { background: var(--surface2); color: var(--text); }
+
+  .modal-body { padding: 24px; }
+
+  .form-group { margin-bottom: 18px; }
+
+  .form-label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent2);
+  }
+
+  .form-textarea { resize: vertical; min-height: 80px; }
+
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  /* DETAIL MODAL */
+  .detail-cover {
+    width: 100%;
+    height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5rem;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+  }
+
+  .detail-info { display: flex; flex-direction: column; gap: 10px; }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .info-row:last-child { border-bottom: none; }
+  .info-key { color: var(--muted); }
+  .info-val { font-weight: 600; }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .status-available { background: rgba(63,185,80,0.15); color: var(--green); }
+  .status-unavailable { background: rgba(248,81,73,0.15); color: var(--red); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.88rem;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 300;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--green); }
+  .toast.error { border-color: var(--red); }
+
+  /* ACTIVITY LOG */
+  .activity-list { padding: 8px 0; }
+
+  .activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 16px;
+    font-size: 0.82rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .activity-item:last-child { border-bottom: none; }
+
+  .activity-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+
+  .activity-text { color: var(--muted); line-height: 1.5; }
+  .activity-text strong { color: var(--text); }
+
+  .activity-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .app-layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+
+  .view-toggle { display: flex; gap: 2px; }
+  .view-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 10px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .view-btn.active { background: var(--surface2); color: var(--text); border-color: var(--accent); }
+
+  .book-list-view { display: flex; flex-direction: column; gap: 8px; }
+
+  .book-list-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .book-list-item:hover { border-color: var(--accent); background: var(--surface2); }
+
+  .book-list-emoji { font-size: 2rem; width: 40px; flex-shrink: 0; text-align: center; }
+  .book-list-info { flex: 1; }
+  .book-list-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 2px; }
+  .book-list-sub { font-size: 0.8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <a href="#" class="logo">📚 <span>Digital</span>Library</a>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="setView('koleksi')">Koleksi</button>
+      <button class="nav-tab" onclick="setView('pinjam')">Peminjaman</button>
+      <button class="nav-tab" onclick="setView('aktivitas')">Aktivitas</button>
+    </div>
+    <div class="header-right">
+      <button class="btn btn-ghost">🔔</button>
+      <button class="btn btn-primary" onclick="openAddModal()">+ Tambah Buku</button>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-card">
+      <h3>📊 Statistik</h3>
+      <div class="stat-grid">
+        <div class="stat-item"><span class="stat-num" id="totalBuku">0</span><div class="stat-label">Total Buku</div></div>
+        <div class="stat-item"><span class="stat-num" id="bukuTersedia">0</span><div class="stat-label">Tersedia</div></div>
+        <div class="stat-item"><span class="stat-num" id="sedangDipinjam">0</span><div class="stat-label">Dipinjam</div></div>
+        <div class="stat-item"><span class="stat-num" id="totalKategori">0</span><div class="stat-label">Kategori</div></div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <h3>🏷 Kategori</h3>
+      <div class="category-list" id="catList"></div>
+    </div>
+
+    <div class="sidebar-card">
+      <h3>🕒 Aktivitas Terbaru</h3>
+      <div class="activity-list" id="miniActivity"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- HERO (koleksi view) -->
+    <div id="heroSection" class="hero">
+      <h1>Selamat Datang di<br><em>Perpustakaan Digital</em></h1>
+      <p>Kelola koleksi buku, lacak peminjaman, dan temukan buku favoritmu dengan mudah.</p>
+    </div>
+
+    <!-- KOLEKSI VIEW -->
+    <div id="viewKoleksi">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="searchInput" placeholder="Cari judul, pengarang, ISBN..." oninput="renderBooks()">
+        </div>
+        <select class="sort-select" id="sortSelect" onchange="renderBooks()">
+          <option value="judul">Urutkan: Judul</option>
+          <option value="tahun">Tahun Terbit</option>
+          <option value="pengarang">Pengarang</option>
+        </select>
+        <div class="view-toggle">
+          <button class="view-btn active" id="gridBtn" onclick="setBookView('grid')">⊞</button>
+          <button class="view-btn" id="listBtn" onclick="setBookView('list')">☰</button>
+        </div>
+      </div>
+      <div id="bookContainer"></div>
+    </div>
+
+    <!-- PEMINJAMAN VIEW -->
+    <div id="viewPinjam" style="display:none">
+      <div class="sidebar-card" style="background:var(--surface)">
+        <h3>📤 Daftar Peminjaman</h3>
+        <div id="pinjamList" style="padding:8px 0"></div>
+      </div>
+    </div>
+
+    <!-- AKTIVITAS VIEW -->
+    <div id="viewAktivitas" style="display:none">
+      <div class="sidebar-card" style="background:var(--surface)">
+        <h3>📋 Log Aktivitas</h3>
+        <div class="activity-list" id="fullActivity"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL: TAMBAH/EDIT BUKU -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">📖 Tambah Buku Baru</h2>
+      <button class="modal-close" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Judul Buku *</label>
+        <input type="text" class="form-input" id="fJudul" placeholder="Masukkan judul buku">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pengarang *</label>
+        <input type="text" class="form-input" id="fPengarang" placeholder="Nama pengarang">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label class="form-label">Tahun Terbit</label>
+          <input type="number" class="form-input" id="fTahun" placeholder="2024" min="1000" max="2099">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ISBN</label>
+          <input type="text" class="form-input" id="fIsbn" placeholder="978-XXX-XXX">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kategori</label>
+        <select class="form-select" id="fKategori">
+          <option value="Fiksi">Fiksi</option>
+          <option value="Non-Fiksi">Non-Fiksi</option>
+          <option value="Sains">Sains</option>
+          <option value="Teknologi">Teknologi</option>
+          <option value="Sejarah">Sejarah</option>
+          <option value="Filsafat">Filsafat</option>
+          <option value="Bisnis">Bisnis</option>
+          <option value="Seni">Seni</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deskripsi</label>
+        <textarea class="form-textarea" id="fDeskripsi" placeholder="Ringkasan singkat buku..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Jumlah Stok</label>
+        <input type="number" class="form-input" id="fStok" placeholder="1" min="0" value="1">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveBook()">💾 Simpan Buku</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: BACA BUKU -->
+<div class="modal-overlay" id="readerModal" style="align-items:stretch;padding:0">
+  <div style="background:var(--bg);width:100%;max-width:780px;margin:0 auto;display:flex;flex-direction:column;height:100vh;position:relative">
+    <!-- Reader Header -->
+    <div style="background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:16px;flex-shrink:0">
+      <button class="modal-close" onclick="closeReader()" style="font-size:1rem">✕ Keluar</button>
+      <div style="flex:1;text-align:center">
+        <div id="readerTitle" style="font-family:'Playfair Display',serif;font-weight:700;font-size:1rem"></div>
+        <div id="readerAuthor" style="font-size:0.75rem;color:var(--muted)"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="view-btn" onclick="changeFontSize(-1)" title="Perkecil teks">A−</button>
+        <button class="view-btn" onclick="changeFontSize(1)" title="Perbesar teks">A+</button>
+        <button class="view-btn" id="themeBtn" onclick="toggleReaderTheme()" title="Ganti tema">🌙</button>
+      </div>
+    </div>
+    <!-- Chapter Nav -->
+    <div style="background:var(--surface2);border-bottom:1px solid var(--border);padding:8px 24px;display:flex;gap:6px;overflow-x:auto;flex-shrink:0" id="chapterNav"></div>
+    <!-- Reader Body -->
+    <div style="flex:1;overflow-y:auto;padding:40px 48px" id="readerBody"></div>
+    <!-- Reader Footer -->
+    <div style="background:var(--surface);border-top:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+      <button class="btn btn-ghost" id="prevChBtn" onclick="changeChapter(-1)">← Sebelumnya</button>
+      <span style="font-family:'DM Mono',monospace;font-size:0.8rem;color:var(--muted)" id="chapterProgress"></span>
+      <button class="btn btn-ghost" id="nextChBtn" onclick="changeChapter(1)">Selanjutnya →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DETAIL BUKU -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📘 Detail Buku</h2>
+      <button class="modal-close" onclick="closeDetailModal()">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer" id="detailFooter"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toastIcon">✅</span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+// ===== DATA =====
+const CATS = {
+  'Fiksi':     { color: '#58a6ff', bg: 'rgba(88,166,255,0.15)', emoji: '📖' },
+  'Non-Fiksi': { color: '#3fb950', bg: 'rgba(63,185,80,0.15)', emoji: '📰' },
+  'Sains':     { color: '#bc8cff', bg: 'rgba(188,140,255,0.15)', emoji: '🔬' },
+  'Teknologi': { color: '#e6b84a', bg: 'rgba(230,184,74,0.15)', emoji: '💻' },
+  'Sejarah':   { color: '#ffa657', bg: 'rgba(255,166,87,0.15)', emoji: '🏛️' },
+  'Filsafat':  { color: '#f85149', bg: 'rgba(248,81,73,0.15)', emoji: '🤔' },
+  'Bisnis':    { color: '#79c0ff', bg: 'rgba(121,192,255,0.15)', emoji: '💼' },
+  'Seni':      { color: '#ff7b72', bg: 'rgba(255,123,114,0.15)', emoji: '🎨' },
+};
+
+let books = [
+  { id:1, judul:'Laskar Pelangi', pengarang:'Andrea Hirata', tahun:2005, isbn:'978-979-1953-21-2', kategori:'Fiksi', deskripsi:'Novel tentang perjuangan anak-anak Belitung dalam meraih pendidikan.', stok:3, dipinjam:1 },
+  { id:2, judul:'Sapiens: Riwayat Singkat Umat Manusia', pengarang:'Yuval Noah Harari', tahun:2011, isbn:'978-979-1288-90-1', kategori:'Sejarah', deskripsi:'Perjalanan sejarah manusia dari zaman purba hingga era modern.', stok:2, dipinjam:0 },
+  { id:3, judul:'The Pragmatic Programmer', pengarang:'Andrew Hunt', tahun:1999, isbn:'978-0-201-61622-4', kategori:'Teknologi', deskripsi:'Panduan esensial bagi programmer profesional.', stok:1, dipinjam:1 },
+  { id:4, judul:'Atomic Habits', pengarang:'James Clear', tahun:2018, isbn:'978-0-525-55360-5', kategori:'Non-Fiksi', deskripsi:'Cara membangun kebiasaan baik dan menghilangkan kebiasaan buruk.', stok:4, dipinjam:2 },
+  { id:5, judul:'A Brief History of Time', pengarang:'Stephen Hawking', tahun:1988, isbn:'978-0-553-38016-3', kategori:'Sains', deskripsi:'Penjelasan ilmiah tentang alam semesta yang mudah dipahami.', stok:2, dipinjam:0 },
+  { id:6, judul:'Meditations', pengarang:'Marcus Aurelius', tahun:161, isbn:'978-0-14-044140-6', kategori:'Filsafat', deskripsi:'Catatan pribadi Kaisar Romawi tentang stoicisme.', stok:2, dipinjam:1 },
+  { id:7, judul:'Zero to One', pengarang:'Peter Thiel', tahun:2014, isbn:'978-0-804-13929-9', kategori:'Bisnis', deskripsi:'Cara membangun startup yang benar-benar inovatif.', stok:3, dipinjam:0 },
+  { id:8, judul:'The Art of War', pengarang:'Sun Tzu', tahun:-500, isbn:'978-1-59003-345-0', kategori:'Filsafat', deskripsi:'Traktat militer kuno yang masih relevan hingga kini.', stok:5, dipinjam:2 },
+  // === SEJARAH ===
+  { id:9,  judul:'Guns, Germs, and Steel', pengarang:'Jared Diamond', tahun:1997, isbn:'978-0-393-31755-8', kategori:'Sejarah', deskripsi:'Mengapa peradaban Barat mendominasi dunia? Jawaban mengejutkan dari geografi dan biologi.', stok:3, dipinjam:1 },
+  { id:10, judul:'The Rise and Fall of the Third Reich', pengarang:'William L. Shirer', tahun:1960, isbn:'978-0-671-72868-7', kategori:'Sejarah', deskripsi:'Sejarah lengkap rezim Nazi dari awal kebangkitan hingga kehancurannya.', stok:2, dipinjam:0 },
+  { id:11, judul:'Sejarah Indonesia Modern', pengarang:'M.C. Ricklefs', tahun:1981, isbn:'978-979-5304-16-7', kategori:'Sejarah', deskripsi:'Panduan komprehensif sejarah Indonesia dari abad ke-16 hingga masa kini.', stok:4, dipinjam:1 },
+  { id:12, judul:'1491: New Revelations of the Americas', pengarang:'Charles C. Mann', tahun:2005, isbn:'978-1-4000-3205-1', kategori:'Sejarah', deskripsi:'Gambaran Amerika sebelum kedatangan Columbus yang jauh berbeda dari bayangan kita.', stok:2, dipinjam:0 },
+  { id:13, judul:'The Silk Roads', pengarang:'Peter Frankopan', tahun:2015, isbn:'978-1-4088-3999-7', kategori:'Sejarah', deskripsi:'Sejarah dunia diceritakan ulang melalui jalur perdagangan yang menghubungkan Timur dan Barat.', stok:3, dipinjam:2 },
+  { id:14, judul:'Bung Karno: Penyambung Lidah Rakyat', pengarang:'Cindy Adams', tahun:1965, isbn:'978-979-9289-14-0', kategori:'Sejarah', deskripsi:'Otobiografi Presiden Soekarno yang mengungkap perjuangan kemerdekaan Indonesia.', stok:5, dipinjam:2 },
+  { id:15, judul:'The Ottoman Empire', pengarang:'Colin Imber', tahun:2002, isbn:'978-1-4039-3912-7', kategori:'Sejarah', deskripsi:'Kisah kebangkitan dan kejatuhan salah satu kekaisaran terbesar sepanjang sejarah.', stok:2, dipinjam:0 },
+  { id:16, judul:'Perang Pasifik', pengarang:'John Costello', tahun:1981, isbn:'978-0-688-01620-3', kategori:'Sejarah', deskripsi:'Narasi mendalam tentang Perang Dunia II di kawasan Pasifik dan Asia Tenggara.', stok:3, dipinjam:1 },
+  { id:17, judul:'Ancient Egypt: Anatomy of a Civilization', pengarang:'Barry Kemp', tahun:1989, isbn:'978-0-415-23550-5', kategori:'Sejarah', deskripsi:'Kajian mendalam tentang peradaban Mesir kuno, dari piramida hingga kehidupan sehari-hari.', stok:2, dipinjam:0 },
+  { id:18, judul:'Revolusi Prancis', pengarang:'Peter McPhee', tahun:2002, isbn:'978-0-300-08917-4', kategori:'Sejarah', deskripsi:'Analisis tajam tentang revolusi yang mengubah tatanan politik dunia modern.', stok:3, dipinjam:1 },
+  // === FIKSI ===
+  { id:19, judul:'Bumi Manusia', pengarang:'Pramoedya Ananta Toer', tahun:1980, isbn:'978-979-461-381-7', kategori:'Fiksi', deskripsi:'Novel masterpiece tentang perjuangan nasionalisme Indonesia di era kolonial Belanda.', stok:4, dipinjam:2 },
+  { id:20, judul:'Harry Potter dan Batu Bertuah', pengarang:'J.K. Rowling', tahun:1997, isbn:'978-979-22-3691-3', kategori:'Fiksi', deskripsi:'Petualangan seorang anak penyihir di sekolah Hogwarts yang penuh sihir dan misteri.', stok:5, dipinjam:3 },
+  { id:21, judul:'Negeri 5 Menara', pengarang:'Ahmad Fuadi', tahun:2009, isbn:'978-979-22-4861-9', kategori:'Fiksi', deskripsi:'Kisah inspiratif santri pondok pesantren dengan impian menatap dunia.', stok:3, dipinjam:1 },
+  { id:22, judul:'The Lord of the Rings', pengarang:'J.R.R. Tolkien', tahun:1954, isbn:'978-0-618-64015-7', kategori:'Fiksi', deskripsi:'Epik fantasi tentang perjalanan menghancurkan cincin kekuasaan di Tengah Bumi.', stok:3, dipinjam:2 },
+  { id:23, judul:'Dune', pengarang:'Frank Herbert', tahun:1965, isbn:'978-0-441-17271-9', kategori:'Fiksi', deskripsi:'Novel fiksi ilmiah epik tentang politik, agama, dan ekologi di planet gurun Arrakis.', stok:2, dipinjam:1 },
+  { id:24, judul:'Ronggeng Dukuh Paruk', pengarang:'Ahmad Tohari', tahun:1982, isbn:'978-979-22-6918-8', kategori:'Fiksi', deskripsi:'Kisah tragis seorang ronggeng di tengah gejolak politik Indonesia tahun 1965.', stok:4, dipinjam:0 },
+  { id:25, judul:'1984', pengarang:'George Orwell', tahun:1949, isbn:'978-0-452-28423-4', kategori:'Fiksi', deskripsi:'Distopia tentang totalitarianisme dan bahaya pengawasan negara terhadap kebebasan individu.', stok:3, dipinjam:2 },
+  { id:26, judul:'Saman', pengarang:'Ayu Utami', tahun:1998, isbn:'978-979-461-451-7', kategori:'Fiksi', deskripsi:'Novel kontroversial yang menggugat kemunafikan sosial dan politik Indonesia.', stok:2, dipinjam:1 },
+  { id:27, judul:'The Hitchhiker\'s Guide to the Galaxy', pengarang:'Douglas Adams', tahun:1979, isbn:'978-0-345-39180-3', kategori:'Fiksi', deskripsi:'Petualangan komedik melintasi galaksi bersama makhluk luar angkasa yang eksentrik.', stok:3, dipinjam:0 },
+  { id:28, judul:'Pulang', pengarang:'Leila S. Chudori', tahun:2012, isbn:'978-979-91-0582-2', kategori:'Fiksi', deskripsi:'Kisah para eksil politik Indonesia di Paris pasca-tragedi 1965.', stok:4, dipinjam:1 },
+  // === TEKNOLOGI ===
+  { id:29, judul:'Clean Code', pengarang:'Robert C. Martin', tahun:2008, isbn:'978-0-13-235088-4', kategori:'Teknologi', deskripsi:'Panduan menulis kode yang bersih, mudah dibaca, dan mudah dipelihara.', stok:3, dipinjam:1 },
+  { id:30, judul:'The Innovators', pengarang:'Walter Isaacson', tahun:2014, isbn:'978-1-4767-0874-3', kategori:'Teknologi', deskripsi:'Sejarah revolusi digital dan orang-orang visioner yang menciptakannya.', stok:2, dipinjam:0 },
+  { id:31, judul:'Artificial Intelligence: A Modern Approach', pengarang:'Stuart Russell', tahun:1995, isbn:'978-0-13-604259-4', kategori:'Teknologi', deskripsi:'Buku teks komprehensif tentang kecerdasan buatan yang digunakan di universitas seluruh dunia.', stok:2, dipinjam:2 },
+  { id:32, judul:'Deep Learning', pengarang:'Ian Goodfellow', tahun:2016, isbn:'978-0-262-03561-3', kategori:'Teknologi', deskripsi:'Panduan mendalam tentang machine learning dan jaringan saraf tiruan.', stok:2, dipinjam:1 },
+  { id:33, judul:'The Phoenix Project', pengarang:'Gene Kim', tahun:2013, isbn:'978-0-988-62499-7', kategori:'Teknologi', deskripsi:'Novel bisnis tentang transformasi IT dan penerapan prinsip DevOps.', stok:3, dipinjam:0 },
+  { id:34, judul:'Designing Data-Intensive Applications', pengarang:'Martin Kleppmann', tahun:2017, isbn:'978-1-4920-3289-0', kategori:'Teknologi', deskripsi:'Panduan membangun sistem data yang andal, skalabel, dan dapat dipelihara.', stok:2, dipinjam:1 },
+  { id:35, judul:'The Master Algorithm', pengarang:'Pedro Domingos', tahun:2015, isbn:'978-0-465-06570-7', kategori:'Teknologi', deskripsi:'Pencarian algoritma tunggal yang bisa mempelajari segala sesuatu dari data.', stok:3, dipinjam:0 },
+  { id:36, judul:'Steve Jobs', pengarang:'Walter Isaacson', tahun:2011, isbn:'978-1-4516-4853-9', kategori:'Teknologi', deskripsi:'Biografi resmi pendiri Apple yang mengubah industri komputer, musik, dan film.', stok:4, dipinjam:2 },
+  { id:37, judul:'Cybersecurity Essentials', pengarang:'Charles J. Brooks', tahun:2018, isbn:'978-1-119-36239-5', kategori:'Teknologi', deskripsi:'Panduan dasar keamanan siber untuk memahami ancaman dan cara melindungi sistem digital.', stok:2, dipinjam:0 },
+  { id:38, judul:'The Internet of Things', pengarang:'Samuel Greengard', tahun:2015, isbn:'978-0-262-52773-6', kategori:'Teknologi', deskripsi:'Bagaimana miliaran perangkat terhubung mengubah cara kita hidup dan bekerja.', stok:3, dipinjam:1 },
+  // === NON-FIKSI ===
+  { id:39, judul:'Thinking, Fast and Slow', pengarang:'Daniel Kahneman', tahun:2011, isbn:'978-0-374-27563-1', kategori:'Non-Fiksi', deskripsi:'Bagaimana dua sistem berpikir dalam otak kita membentuk keputusan dan penilaian kita.', stok:3, dipinjam:1 },
+  { id:40, judul:'Educated', pengarang:'Tara Westover', tahun:2018, isbn:'978-0-399-59050-4', kategori:'Non-Fiksi', deskripsi:'Memoir luar biasa tentang seorang perempuan yang tumbuh tanpa sekolah dan meraih gelar PhD Cambridge.', stok:4, dipinjam:2 },
+  { id:41, judul:'The Body Keeps the Score', pengarang:'Bessel van der Kolk', tahun:2014, isbn:'978-0-670-78593-3', kategori:'Non-Fiksi', deskripsi:'Bagaimana trauma memengaruhi otak, pikiran, dan tubuh, serta jalan menuju pemulihan.', stok:3, dipinjam:0 },
+  { id:42, judul:'Homo Deus', pengarang:'Yuval Noah Harari', tahun:2015, isbn:'978-1-910-70187-7', kategori:'Non-Fiksi', deskripsi:'Masa depan umat manusia: kematian, kebahagiaan, dan kebangkitan manusia menjadi dewa.', stok:3, dipinjam:1 },
+  { id:43, judul:'Born a Crime', pengarang:'Trevor Noah', tahun:2016, isbn:'978-0-385-68922-0', kategori:'Non-Fiksi', deskripsi:'Memoir mengharukan dan lucu tentang tumbuh besar sebagai anak campuran di Afrika Selatan apartheid.', stok:2, dipinjam:0 },
+  { id:44, judul:'The Gene: An Intimate History', pengarang:'Siddhartha Mukherjee', tahun:2016, isbn:'978-1-476-73352-5', kategori:'Non-Fiksi', deskripsi:'Sejarah genetika dari Mendel hingga CRISPR dan implikasinya bagi masa depan manusia.', stok:2, dipinjam:1 },
+  { id:45, judul:'Outliers', pengarang:'Malcolm Gladwell', tahun:2008, isbn:'978-0-316-01792-3', kategori:'Non-Fiksi', deskripsi:'Mengapa beberapa orang berhasil luar biasa? Jawabannya bukan semata bakat atau kerja keras.', stok:4, dipinjam:1 },
+  { id:46, judul:'Man\'s Search for Meaning', pengarang:'Viktor Frankl', tahun:1946, isbn:'978-0-807-01429-5', kategori:'Non-Fiksi', deskripsi:'Pengalaman seorang psikiater di kamp konsentrasi Nazi dan pencarian makna hidup.', stok:3, dipinjam:2 },
+  { id:47, judul:'When Breath Becomes Air', pengarang:'Paul Kalanithi', tahun:2016, isbn:'978-0-812-98840-1', kategori:'Non-Fiksi', deskripsi:'Memoir seorang ahli bedah saraf yang menghadapi kematiannya sendiri akibat kanker paru.', stok:2, dipinjam:0 },
+  { id:48, judul:'The Alchemist', pengarang:'Paulo Coelho', tahun:1988, isbn:'978-0-062-31609-7', kategori:'Non-Fiksi', deskripsi:'Kisah filosofis tentang perjalanan menemukan takdir pribadi dan mendengarkan hati nurani.', stok:5, dipinjam:3 },
+  // === SAINS ===
+  { id:49, judul:'The Selfish Gene', pengarang:'Richard Dawkins', tahun:1976, isbn:'978-0-198-57519-1', kategori:'Sains', deskripsi:'Pandangan revolusioner tentang evolusi dari perspektif gen, bukan individu atau spesies.', stok:3, dipinjam:1 },
+  { id:50, judul:'Cosmos', pengarang:'Carl Sagan', tahun:1980, isbn:'978-0-345-33135-9', kategori:'Sains', deskripsi:'Perjalanan epik melalui alam semesta yang memukau dan tempat manusia di dalamnya.', stok:4, dipinjam:0 },
+  { id:51, judul:'The Double Helix', pengarang:'James D. Watson', tahun:1968, isbn:'978-0-743-21630-3', kategori:'Sains', deskripsi:'Kisah di balik penemuan struktur DNA—salah satu penemuan terpenting abad ke-20.', stok:2, dipinjam:1 },
+  { id:52, judul:'The Emperor of All Maladies', pengarang:'Siddhartha Mukherjee', tahun:2010, isbn:'978-1-439-10713-5', kategori:'Sains', deskripsi:'Biografi kanker: sejarah penyakit yang telah membentuk ilmu kedokteran modern.', stok:2, dipinjam:0 },
+  { id:53, judul:'Surely You\'re Joking, Mr. Feynman!', pengarang:'Richard Feynman', tahun:1985, isbn:'978-0-393-31604-9', kategori:'Sains', deskripsi:'Kisah menggelitik seorang fisikawan jenius tentang kehidupan, sains, dan rasa ingin tahu.', stok:3, dipinjam:1 },
+  { id:54, judul:'The Structure of Scientific Revolutions', pengarang:'Thomas Kuhn', tahun:1962, isbn:'978-0-226-45812-0', kategori:'Sains', deskripsi:'Bagaimana ilmu pengetahuan berkembang melalui revolusi paradigma, bukan akumulasi linear.', stok:2, dipinjam:0 },
+  { id:55, judul:'On the Origin of Species', pengarang:'Charles Darwin', tahun:1859, isbn:'978-0-140-43205-3', kategori:'Sains', deskripsi:'Karya fundamental biologi evolusi yang mengubah cara manusia memahami kehidupan.', stok:3, dipinjam:1 },
+  { id:56, judul:'The Hidden Life of Trees', pengarang:'Peter Wohlleben', tahun:2015, isbn:'978-1-771-64248-4', kategori:'Sains', deskripsi:'Kehidupan sosial pohon: cara mereka berkomunikasi, belajar, dan saling menjaga.', stok:3, dipinjam:0 },
+  { id:57, judul:'Astrophysics for People in a Hurry', pengarang:'Neil deGrasse Tyson', tahun:2017, isbn:'978-0-393-60939-4', kategori:'Sains', deskripsi:'Pengantar astrofisika modern yang ringkas dan menarik untuk pembaca umum.', stok:4, dipinjam:2 },
+  { id:58, judul:'The Code Book', pengarang:'Simon Singh', tahun:1999, isbn:'978-0-385-49532-5', kategori:'Sains', deskripsi:'Sejarah kriptografi dari Caesar hingga enkripsi modern yang mengamankan internet.', stok:2, dipinjam:1 },
+  // === FILSAFAT ===
+  { id:59, judul:'Sophie\'s World', pengarang:'Jostein Gaarder', tahun:1991, isbn:'978-0-374-53087-9', kategori:'Filsafat', deskripsi:'Novel yang mengajarkan sejarah filsafat Barat melalui kisah misteri seorang gadis remaja.', stok:4, dipinjam:1 },
+  { id:60, judul:'Thus Spoke Zarathustra', pengarang:'Friedrich Nietzsche', tahun:1883, isbn:'978-0-140-44118-5', kategori:'Filsafat', deskripsi:'Karya masterpiece Nietzsche tentang manusia unggul dan kematian Tuhan.', stok:3, dipinjam:2 },
+  { id:61, judul:'The Republic', pengarang:'Plato', tahun:-380, isbn:'978-0-140-44914-3', kategori:'Filsafat', deskripsi:'Dialog tentang keadilan, negara ideal, dan jiwa manusia oleh filsuf Yunani terbesar.', stok:3, dipinjam:0 },
+  { id:62, judul:'Being and Nothingness', pengarang:'Jean-Paul Sartre', tahun:1943, isbn:'978-0-671-82853-3', kategori:'Filsafat', deskripsi:'Karya utama eksistensialisme: kesadaran, kebebasan, dan tanggung jawab manusia.', stok:2, dipinjam:1 },
+  { id:63, judul:'The Problems of Philosophy', pengarang:'Bertrand Russell', tahun:1912, isbn:'978-0-198-81076-8', kategori:'Filsafat', deskripsi:'Pengantar terbaik filsafat analitik: pertanyaan-pertanyaan mendasar tentang pengetahuan dan realitas.', stok:3, dipinjam:0 },
+  { id:64, judul:'Critique of Pure Reason', pengarang:'Immanuel Kant', tahun:1781, isbn:'978-0-521-65729-7', kategori:'Filsafat', deskripsi:'Karya monumental yang menjembatani rasionalisme dan empirisme dalam filsafat modern.', stok:2, dipinjam:1 },
+  { id:65, judul:'The Nicomachean Ethics', pengarang:'Aristoteles', tahun:-350, isbn:'978-0-140-44949-5', kategori:'Filsafat', deskripsi:'Teori kebajikan dan kebahagiaan yang menjadi fondasi etika Barat selama dua milenium.', stok:3, dipinjam:0 },
+  { id:66, judul:'Zen and the Art of Motorcycle Maintenance', pengarang:'Robert Pirsig', tahun:1974, isbn:'978-0-060-83987-5', kategori:'Filsafat', deskripsi:'Perjalanan filosofis melintasi Amerika tentang kualitas, teknologi, dan makna hidup.', stok:3, dipinjam:1 },
+  { id:67, judul:'The Stranger', pengarang:'Albert Camus', tahun:1942, isbn:'978-0-679-72020-1', kategori:'Filsafat', deskripsi:'Novel eksistensialis tentang absurditas hidup melalui kisah seorang pembunuh yang acuh tak acuh.', stok:4, dipinjam:2 },
+  { id:68, judul:'Tao Te Ching', pengarang:'Lao Tzu', tahun:-400, isbn:'978-0-061-42063-9', kategori:'Filsafat', deskripsi:'81 syair bijak tentang harmoni, kesederhanaan, dan mengalir mengikuti alam semesta.', stok:5, dipinjam:1 },
+  // === BISNIS ===
+  { id:69, judul:'The Lean Startup', pengarang:'Eric Ries', tahun:2011, isbn:'978-0-307-88789-4', kategori:'Bisnis', deskripsi:'Metodologi startup modern: membangun produk secepat mungkin, mengukur, dan belajar.', stok:3, dipinjam:1 },
+  { id:70, judul:'Good to Great', pengarang:'Jim Collins', tahun:2001, isbn:'978-0-066-62099-5', kategori:'Bisnis', deskripsi:'Apa yang membedakan perusahaan biasa dari perusahaan yang luar biasa? Penelitian selama 5 tahun.', stok:3, dipinjam:0 },
+  { id:71, judul:'Rich Dad Poor Dad', pengarang:'Robert Kiyosaki', tahun:1997, isbn:'978-1-612-68094-0', kategori:'Bisnis', deskripsi:'Pelajaran finansial tentang aset, liabilitas, dan cara orang kaya mengajarkan anak mereka.', stok:5, dipinjam:3 },
+  { id:72, judul:'The Hard Thing About Hard Things', pengarang:'Ben Horowitz', tahun:2014, isbn:'978-0-062-27320-0', kategori:'Bisnis', deskripsi:'Nasihat jujur tentang membangun dan mengelola startup di tengah kondisi paling sulit.', stok:2, dipinjam:1 },
+  { id:73, judul:'Thinking in Bets', pengarang:'Annie Duke', tahun:2018, isbn:'978-0-735-21692-4', kategori:'Bisnis', deskripsi:'Bagaimana berpikir seperti pemain poker profesional untuk membuat keputusan bisnis lebih baik.', stok:3, dipinjam:0 },
+  { id:74, judul:'The Psychology of Money', pengarang:'Morgan Housel', tahun:2020, isbn:'978-0-857-19763-8', kategori:'Bisnis', deskripsi:'Perilaku aneh orang-orang tentang uang dan cara berpikir lebih baik tentang kekayaan.', stok:4, dipinjam:2 },
+  { id:75, judul:'Built to Last', pengarang:'Jim Collins & Jerry Porras', tahun:1994, isbn:'978-0-060-51640-0', kategori:'Bisnis', deskripsi:'Kebiasaan visioner perusahaan-perusahaan yang telah bertahan dan berkembang selama puluhan tahun.', stok:2, dipinjam:0 },
+  { id:76, judul:'Rework', pengarang:'Jason Fried', tahun:2010, isbn:'978-0-307-46374-6', kategori:'Bisnis', deskripsi:'Cara baru membangun bisnis: lebih sedikit, lebih simpel, lebih fokus.', stok:3, dipinjam:1 },
+  { id:77, judul:'The $100 Startup', pengarang:'Chris Guillebeau', tahun:2012, isbn:'978-0-307-95152-6', kategori:'Bisnis', deskripsi:'Cara memulai bisnis menguntungkan dengan modal minimal dan tanpa pengalaman khusus.', stok:3, dipinjam:0 },
+  { id:78, judul:'Shoe Dog', pengarang:'Phil Knight', tahun:2016, isbn:'978-1-501-13837-0', kategori:'Bisnis', deskripsi:'Memoir pendiri Nike: kisah luar biasa membangun salah satu merek terbesar di dunia.', stok:4, dipinjam:2 },
+];
+
+let activities = [
+  { icon:'📥', text:'<strong>Budi Santoso</strong> meminjam <strong>Laskar Pelangi</strong>', time:'2 jam lalu' },
+  { icon:'📤', text:'<strong>Siti Rahayu</strong> mengembalikan <strong>Atomic Habits</strong>', time:'5 jam lalu' },
+  { icon:'➕', text:'Buku <strong>Zero to One</strong> ditambahkan ke koleksi', time:'1 hari lalu' },
+  { icon:'📥', text:'<strong>Ahmad Fauzi</strong> meminjam <strong>Meditations</strong>', time:'2 hari lalu' },
+];
+
+let peminjaman = [
+  { peminjam:'Budi Santoso', buku:'Laskar Pelangi', tanggal:'2026-02-25', kembali:'2026-03-11', status:'Aktif' },
+  { peminjam:'Ahmad Fauzi', buku:'Meditations', tanggal:'2026-03-01', kembali:'2026-03-15', status:'Aktif' },
+  { peminjam:'Dewi Lestari', buku:'The Pragmatic Programmer', tanggal:'2026-02-10', kembali:'2026-02-24', status:'Terlambat' },
+  { peminjam:'Siti Rahayu', buku:'Atomic Habits', tanggal:'2026-03-05', kembali:'2026-03-19', status:'Aktif' },
+  { peminjam:'Rina Putri', buku:'Atomic Habits', tanggal:'2026-01-20', kembali:'2026-02-03', status:'Selesai' },
+];
+
+// ===== ISI BUKU =====
+const bookContents = {
+  1: {
+    chapters: [
+      { title: 'Bab 1 — Sekolah Laskar Pelangi', content: `Di sebuah pagi yang mendung di Belitung, sepuluh anak berdiri di depan sekolah SD Muhammadiyah yang hampir roboh. Atapnya bocor, dindingnya miring, dan bangkunya banyak yang patah. Namun di mata mereka ada sesuatu yang tak bisa dibeli: semangat yang membara.\n\nIkal, sang tokoh utama, menatap papan nama sekolah dengan rasa bangga bercampur haru. Baginya, sekolah ini bukan sekadar bangunan—ia adalah pintu menuju dunia yang lebih luas. Di sampingnya berdiri Lintang, anak nelayan yang harus bersepeda 80 kilometer setiap hari hanya untuk belajar.\n\n"Kita akan buktikan bahwa anak-anak kampung pun bisa berprestasi," bisik Ikal kepada Lintang.\n\nPak Harfan, sang kepala sekolah yang sudah tua, berdiri di depan pintu dengan senyum penuh harap. Ia tahu bahwa jika murid tidak mencapai sepuluh orang, sekolah ini akan ditutup oleh pemerintah. Dan hari ini, dengan gemetar, mereka menghitung: satu... dua... tiga... hingga akhirnya, tepat sepuluh anak hadir.` },
+      { title: 'Bab 2 — Bu Muslimah sang Malaikat', content: `Bu Muslimah adalah guru muda dengan gaji yang hampir tak cukup untuk makan. Tapi semangatnya mengajar melebihi guru manapun yang pernah ada di Belitung. Ia mengajar dengan sepenuh hati, memastikan setiap anak mengerti, tak satu pun tertinggal.\n\nDi kelas yang sederhana itu, Bu Muslimah menggambar peta dunia di papan tulis. "Kalian bisa pergi ke mana saja," katanya sambil menunjuk berbagai negara. "Dengan ilmu, tidak ada batas yang menghalangi kalian."\n\nLintang menyimak dengan seksama. Di benaknya, kata-kata Bu Muslimah adalah bahan bakar. Setiap malam, setelah membantu ayahnya menjaring ikan, ia belajar di bawah lampu minyak hingga larut malam.\n\nMahar, si seniman, mencoret-coret kertas dengan gambar-gambar aneh tapi indah. Bu Muslimah tidak memarahinya—ia justru memajang karya Mahar di dinding kelas. "Setiap orang punya bakat berbeda," ujarnya. "Tugas kita menemukan dan merawatnya."` },
+      { title: 'Bab 3 — Kejuaraan Cerdas Cermat', content: `Hari yang ditunggu akhirnya tiba. SD Muhammadiyah akan bertanding dalam lomba cerdas cermat melawan sekolah-sekolah kaya di Belitung. Semua orang menganggap mereka tidak punya kesempatan.\n\nNamun Lintang bukan anak biasa. Otaknya adalah komputer alami—ia bisa menghitung persamaan diferensial di kepala tanpa kertas. Ketika soal matematika sulit dilemparkan juri, Lintang mengangkat tangan dalam hitungan detik.\n\nPenonton terdiam. Kemudian bersorak.\n\nDengan strategi dan kerja keras, laskar pelangi membuktikan bahwa kecerdasan bukan monopoli anak-anak yang bersekolah di gedung mewah. Mereka pulang sebagai juara, membawa kebanggaan yang tak ternilai bagi seluruh kampung.\n\nBu Muslimah menangis bahagia. Pak Harfan tertawa sampai terbatuk-batuk. Dan sepuluh anak itu berlarian di pantai Belitung di bawah sinar matahari, merayakan kemenangan yang akan mereka kenang seumur hidup.` },
+    ]
+  },
+  2: {
+    chapters: [
+      { title: 'Bab 1 — Revolusi Kognitif', content: `Sekitar 70.000 tahun yang lalu, sesuatu yang luar biasa terjadi pada Homo sapiens. Otak mereka mengalami perubahan yang para ilmuwan sebut "Revolusi Kognitif"—kemampuan untuk memikirkan hal-hal yang tidak nyata, untuk membayangkan apa yang belum ada.\n\nInilah yang membedakan manusia dari hewan lain. Seekor simpanse bisa belajar menggunakan alat. Tapi simpanse tidak bisa meyakini adanya dewa, nasionalisme, atau perusahaan terbatas. Hanya manusia yang bisa hidup dalam realitas yang diimajinasikan bersama.\n\nUang, misalnya, hanyalah kertas atau logam. Nilainya tidak berasal dari benda itu sendiri, melainkan dari kepercayaan bersama jutaan orang bahwa benda itu bernilai. Begitu pula dengan hukum, negara, dan agama—semuanya adalah fiksi kolektif yang menjadi nyata karena kita percaya padanya.\n\nKemampuan inilah yang memungkinkan manusia bekerja sama dalam jumlah besar—ribuan, jutaan, bahkan miliaran orang—jauh melampaui batas kelompok primata manapun.` },
+      { title: 'Bab 2 — Revolusi Pertanian', content: `Selama ratusan ribu tahun, manusia adalah pemburu dan pengumpul. Mereka hidup berpindah-pindah, mengikuti mangsa dan musim buah. Kehidupan mereka mungkin lebih bervariasi dan bahkan lebih sehat dibanding petani yang datang kemudian.\n\nLalu, sekitar 10.000 tahun yang lalu, terjadilah sesuatu yang mengubah segalanya: manusia mulai bercocok tanam. Harari menyebut ini "Sejarah Terbesar yang Menipu Manusia"—karena pertanian tidak serta merta membuat hidup lebih baik.\n\nPetani bekerja lebih keras dari pemburu. Mereka lebih rentan terhadap kelaparan jika panen gagal. Mereka makan makanan yang lebih monoton. Namun pertanian memungkinkan populasi tumbuh pesat—lebih banyak orang dengan kualitas hidup lebih rendah mengalahkan lebih sedikit orang dengan kualitas hidup lebih tinggi.\n\nGandum tidak dijinakkan manusia—manusialah yang dijinakkan oleh gandum.` },
+      { title: 'Bab 3 — Unifikasi Dunia', content: `Selama ribuan tahun, manusia hidup dalam ribuan kebudayaan terpisah. Lalu, perlahan-lahan, dunia mulai menyatu—didorong oleh tiga kekuatan besar: uang, kekaisaran, dan agama.\n\nUang adalah sistem kepercayaan yang paling universal dalam sejarah. Seorang pedagang Muslim di Baghdad dan seorang saudagar Kristen di Venesia mungkin tidak berbagi keyakinan spiritual, tapi keduanya memahami nilai koin emas.\n\nKekaisaran-kekaisaran besar—dari Persia, Roma, hingga Mongol—memaksa populasi yang berbeda untuk hidup di bawah satu sistem hukum dan budaya. Meskipun sering kejam, mereka menciptakan wilayah perdagangan dan pertukaran ide yang luas.\n\nAgama-agama universal seperti Buddhisme, Kristen, dan Islam menjangkau melampaui batas etnis dan suku, menyatukan manusia dalam narasi kosmik yang sama.\n\nHasilnya? Pada abad ke-21, hampir semua manusia di bumi, dalam satu atau lain cara, adalah bagian dari satu peradaban global.` },
+    ]
+  },
+  3: {
+    chapters: [
+      { title: 'Bab 1 — Filosofi Pragmatisme', content: `Seorang programmer pragmatis adalah seorang pemikir yang melampaui masalah langsung untuk menempatkan masalah dalam konteks yang lebih besar. Mereka tidak hanya menyelesaikan masalah—mereka memastikan masalah yang tepat diselesaikan.\n\nAda perbedaan besar antara programmer yang sekadar menulis kode dan programmer yang membuat perangkat lunak. Yang pertama mengerjakan apa yang diminta. Yang kedua bertanya mengapa hal itu diminta, dan apakah ada cara yang lebih baik.\n\nSeorang tukang bangunan yang baik tahu kapan harus menggunakan palu dan kapan harus menggunakan obeng. Seorang programmer pragmatis tahu kapan menggunakan paradigma pemrograman yang berbeda, bahasa yang berbeda, atau bahkan pendekatan non-teknis sama sekali.\n\nKonsep "broken window" sangat penting di sini: satu kode yang buruk dibiarkan akan mengundang kode buruk lainnya. Standar turun. Budaya memburuk. Perbaiki jendela yang pecah segera.` },
+      { title: 'Bab 2 — DRY: Don\'t Repeat Yourself', content: `Prinsip paling fundamental dalam rekayasa perangkat lunak adalah DRY: setiap pengetahuan harus memiliki representasi tunggal, tidak ambigu, dan otoritatif dalam sistem.\n\nBukan hanya tentang duplikasi kode. Ini tentang duplikasi pengetahuan. Jika logika bisnis yang sama ada di dua tempat, ketika satu berubah, yang lain sering terlupakan. Bug lahir di celah antara dua versi kebenaran.\n\nKode yang baik adalah kode yang ketika suatu fakta berubah, hanya satu tempat yang perlu diubah.\n\nBagaimana mencapai DRY? Dengan abstraksi yang tepat. Dengan modul yang kohesif. Dengan memisahkan concern—logika bisnis dari presentasi, dari persistensi, dari komunikasi jaringan.\n\nNamun hati-hati dengan abstraksi prematur. Terkadang duplikasi sementara lebih baik daripada abstraksi yang salah yang akan menyebar ke seluruh kode.` },
+      { title: 'Bab 3 — Orthogonality & Automation', content: `Ortogonalitas dalam desain perangkat lunak berarti: mengubah satu komponen tidak mempengaruhi komponen lain. Ini adalah properti yang sangat berharga yang membuat sistem mudah dipahami, ditest, dan dimodifikasi.\n\nBayangkan sistem dengan 10 komponen yang saling tergantung penuh—untuk memahami satu komponen, Anda harus memahami semua sepuluh. Itu 10! = 3,6 juta kombinasi yang mungkin. Bandingkan dengan 10 komponen yang sepenuhnya ortogonal—setiap komponen berdiri sendiri.\n\nOtomatisasi adalah senjata rahasia programmer produktif. Jika Anda melakukan sesuatu lebih dari dua kali, otomatisakanlah. Script deployment, test runner, code formatter, linting—semua ini menghemat waktu dan mencegah human error.\n\n"Tools amplify your talent. The better your tools, and the better you know how to use them, the more productive you can be."` },
+    ]
+  },
+  4: {
+    chapters: [
+      { title: 'Bab 1 — Kekuatan Kebiasaan Kecil', content: `Jika Anda menjadi 1% lebih baik setiap hari selama setahun, Anda akan menjadi 37 kali lebih baik pada akhir tahun. Sebaliknya, jika Anda menjadi 1% lebih buruk setiap hari, Anda akan turun hampir ke nol.\n\nInilah matematika di balik Atomic Habits: kebiasaan-kebiasaan kecil yang tampak tidak signifikan hari ini akan membentuk siapa Anda dalam setahun, lima tahun, dua puluh tahun ke depan.\n\nMasalahnya, otak kita buruk dalam memahami perubahan kumulatif. Ketika Anda pergi ke gym hari ini, Anda tidak langsung lebih sehat. Ketika Anda memakan junk food hari ini, Anda tidak langsung sakit. Efeknya tidak terlihat sampai melewati apa yang James Clear sebut "Lembah Kekecewaan"—titik di mana usaha Anda akhirnya menghasilkan hasil yang terlihat.\n\nJangan fokus pada tujuan. Fokus pada sistem. Tujuan adalah tentang hasil yang ingin Anda capai. Sistem adalah tentang proses yang mengarah ke hasil tersebut.` },
+      { title: 'Bab 2 — Empat Hukum Perubahan Perilaku', content: `Clear mengidentifikasi empat hukum untuk membangun kebiasaan baik:\n\n**Hukum 1: Buat Jelas (Cue)**\nKebiasaan dimulai dengan sinyal. Buat sinyal kebiasaan baik Anda jelas dan terlihat. Letakkan buku di bantal jika ingin membaca sebelum tidur. Siapkan pakaian olahraga di malam hari jika ingin berolahraga pagi.\n\n**Hukum 2: Buat Menarik (Craving)**\nKaitkan kebiasaan yang perlu Anda lakukan dengan sesuatu yang Anda nikmati. Hanya boleh mendengarkan podcast favorit sambil berolahraga. Teknik ini disebut "temptation bundling."\n\n**Hukum 3: Buat Mudah (Response)**\nKurangi gesekan. Semakin mudah suatu perilaku, semakin mungkin dilakukan. Aturan Dua Menit: mulai kebiasaan baru tidak lebih dari dua menit. "Olahraga setiap hari" menjadi "pakai sepatu lari." "Baca lebih banyak" menjadi "baca satu halaman."\n\n**Hukum 4: Buat Memuaskan (Reward)**\nOtak mengulang apa yang terasa enak. Beri diri Anda reward langsung setelah kebiasaan baik.` },
+      { title: 'Bab 3 — Identitas sebagai Fondasi', content: `Ada tiga lapisan perubahan perilaku: mengubah hasil (apa yang Anda dapatkan), mengubah proses (apa yang Anda lakukan), dan mengubah identitas (apa yang Anda percayai tentang diri sendiri).\n\nKebanyakan orang fokus pada lapisan luar—mengubah hasil. Mereka berkata "Saya ingin berhenti merokok" atau "Saya ingin menurunkan berat badan." Yang lebih efektif adalah mengubah identitas dari dalam ke luar.\n\nPerbedaannya halus tapi kuat:\n- "Saya mencoba berhenti merokok" vs. "Saya bukan perokok."\n- "Saya mencoba berlari lebih banyak" vs. "Saya adalah seorang pelari."\n- "Saya mencoba membaca setiap hari" vs. "Saya adalah pembaca."\n\nSetiap tindakan yang Anda ambil adalah suara dalam pemilihan jenis orang seperti apa Anda. Tidak ada transformasi dramatis—hanya akumulasi pembuktian identitas baru, satu kebiasaan kecil pada satu waktu.` },
+    ]
+  },
+  5: {
+    chapters: [
+      { title: 'Bab 1 — Gambaran Besar', content: `Seseorang yang tidak tahu apa-apa tentang alam semesta mungkin mengira bahwa Bumi adalah segalanya. Selama ribuan tahun, manusia memang berpikir demikian—bahwa kita berada di pusat segalanya, dan bintang-bintang hanyalah lampu dekoratif di langit.\n\nKemudian datang Copernicus, Galileo, Newton, Einstein—satu per satu membongkar ilusi ini. Ternyata Bumi hanyalah planet kecil yang mengorbit bintang biasa, di salah satu dari miliaran galaksi, di alam semesta yang berusia 13,8 miliar tahun.\n\nNamun fakta yang paling menakjubkan bukan betapa kecilnya kita. Melainkan bahwa kita—kumpulan atom yang tersusun menjadi otak—bisa memahami ini semua.\n\nHawking memulai buku ini dengan pertanyaan sederhana: dari mana alam semesta berasal? Ke mana ia menuju? Apakah ia memiliki awal? Akankah ia berakhir? Dan jika demikian, bagaimana?` },
+      { title: 'Bab 2 — Ruang, Waktu, dan Relativitas', content: `Einstein mengubah segalanya dengan dua teori relativitas. Yang pertama (1905) mengatakan: tidak ada frame referensi absolut. Kecepatan cahaya sama untuk semua pengamat, tidak peduli seberapa cepat mereka bergerak.\n\nKonsekuensinya mengejutkan: waktu tidak mengalir dengan kecepatan yang sama untuk semua orang. Semakin cepat Anda bergerak, semakin lambat waktu bagi Anda. Semakin kuat gravitasi, semakin lambat waktu.\n\nIni bukan teori abstrak—GPS di ponsel Anda harus memperhitungkan efek relativitas karena jam di satelit berdetak lebih cepat di luar angkasa. Tanpa koreksi ini, GPS Anda akan salah beberapa kilometer setiap hari.\n\nTeori relativitas umum (1915) lebih jauh lagi: gravitasi bukan gaya seperti yang dipikirkan Newton—ia adalah lengkungan ruang-waktu yang disebabkan oleh massa. Planet mengorbit matahari karena mengikuti lengkungan ruang-waktu yang diciptakan massa matahari.` },
+      { title: 'Bab 3 — Lubang Hitam & Big Bang', content: `Salah satu prediksi paling dramatis relativitas umum adalah lubang hitam—wilayah ruang di mana gravitasi begitu kuat sehingga bahkan cahaya tidak bisa lepas. Hawking sendiri yang paling banyak berkontribusi pada pemahaman kita tentang objek misterius ini.\n\nHawking menemukan bahwa lubang hitam tidak sepenuhnya hitam—mereka memancarkan radiasi perlahan-lahan, yang kini disebut "Radiasi Hawking." Ini berarti lubang hitam secara bertahap menguap, meskipun prosesnya membutuhkan waktu yang jauh melampaui usia alam semesta.\n\nBig Bang adalah kesimpulan logis dari ekspansi alam semesta. Jika alam semesta mengembang sekarang, mundurkan waktu dan ia semakin mengecil—hingga sebuah titik awal dengan kepadatan dan suhu tak terhingga sekitar 13,8 miliar tahun lalu.\n\nNamun Hawking juga jujur tentang batas pengetahuan kita: fisika kita saat ini runtuh di "singularitas"—titik awal Big Bang atau pusat lubang hitam. Memahami momen itu membutuhkan teori yang menyatukan relativitas umum dan mekanika kuantum—teori yang belum kita miliki.` },
+    ]
+  },
+  6: {
+    chapters: [
+      { title: 'Bab 1 — Pada Diri Sendiri', content: `Mulailah pagi hari dengan berkata pada diri sendiri: Hari ini aku akan bertemu dengan orang yang cerewet, tidak tahu berterima kasih, kasar, curang, iri, dan tidak ramah. Mereka mengalami semua ini karena mereka tidak dapat membedakan yang baik dari yang jahat.\n\nTetapi aku telah melihat keindahan kebaikan dan keburukan kejahatan, dan aku tahu bahwa si pelaku kejahatan itu sama denganku—bukan dalam darah atau benih, tetapi dalam kecerdasan dan bagian ilahi yang sama.\n\nOleh karena itu tidak ada satu pun dari mereka yang bisa merugikanku, karena tidak ada yang bisa melibatkanku dalam apa yang merendahkan. Aku juga tidak bisa marah pada saudara atau membencinya.\n\nKita dilahirkan untuk bekerja sama, seperti kaki, tangan, kelopak mata, seperti barisan gigi atas dan bawah.` },
+      { title: 'Bab 2 — Tentang Waktu', content: `Waktu adalah sungai—arus deras dari segala sesuatu yang datang ke dalam keberadaan. Tidak ada yang tidak hanyut pergi. Satu hal datang ke permukaan saat yang lain tenggelam, dan apa yang naik akan segera menghilang.\n\nSetiap hal yang ada hanya sekejap, kemudian mengalir ke ingatan. Dan segera ingatan itu juga berlalu.\n\nIngat: materi mengalir terus-menerus, pikiran berubah setiap saat, indera tumpul dan mudah tergoda, jiwa adalah pusaran kegelisahan, nasib tidak dapat diramalkan, ketenaran tidak pasti. Singkatnya: segala sesuatu yang berasal dari tubuh adalah seperti sungai, dan segala sesuatu yang berasal dari jiwa adalah seperti mimpi dan uap.\n\nOrang yang membuang-buang waktu berada dalam kelas yang lebih rendah—mereka yang bekerja keras untuk prestise dan hidup dalam kegelisahan.` },
+      { title: 'Bab 3 — Tentang Alam Semesta', content: `Alam semesta adalah perubahan. Hidup kita adalah apa yang dibuat oleh pikiran kita.\n\nJika pikiran kita tidak cemar dan tidak menderita, maka kita tidak menderita. Tidak ada rasa sakit yang bisa melukai jiwa kecuali kita mengizinkannya. Tidak ada rasa sakit jangka panjang yang tidak bisa ditoleransi—ia berakhir dengan kematian.\n\nSegal sesuatu saling terhubung, dan benang itu sakral. Hampir tidak ada yang asing satu sama lain. Sebab semuanya telah bekerja sama, dan bersama membentuk satu alam semesta yang sama.\n\nHanya ada satu alam semesta yang dibuat dari semua hal yang ada, satu Allah yang meresap semuanya, satu substansi, satu hukum, satu akal budi yang bersama semua makhluk berakal, dan satu kebenaran.` },
+    ]
+  },
+  7: {
+    chapters: [
+      { title: 'Bab 1 — Tantangan Masa Depan', content: `Kita hidup di zaman yang luar biasa. Dalam beberapa dekade terakhir, internet telah mengubah cara kita berkomunikasi, bekerja, dan belajar lebih cepat dari revolusi industrial mengubah cara kita memproduksi barang.\n\nNamun bagi Peter Thiel, perubahan ini masih belum cukup. Kita telah bergerak dari 0 ke n—menduplikasi apa yang sudah ada di lebih banyak tempat. Yang kita butuhkan adalah bergerak dari 0 ke 1: menciptakan sesuatu yang benar-benar baru.\n\n"Kemajuan yang paling penting adalah unik, tidak bisa digandakan." Komputer, internet, smartphone—masing-masing diciptakan sekali. Kreator pertamanya mendapat keuntungan yang luar biasa. Semua yang datang kemudian hanya bersaing untuk sisa kue yang semakin mengecil.\n\nStartup yang hebat bukan yang meniru model bisnis yang sudah ada. Startup yang hebat menemukan sesuatu yang belum ada—sebuah rahasia yang tersembunyi yang bisa dibangun menjadi bisnis.` },
+      { title: 'Bab 2 — Monopoli adalah Tujuan', content: `Ini mungkin terdengar kontradiktif dengan apa yang diajarkan ekonomi standar, tapi Thiel dengan tegas mengatakan: kompetisi adalah untuk pecundang. Monopoli adalah ideal bisnis.\n\nBukan monopoli yang datang dari suap atau manipulasi regulasi. Tapi monopoli kreatif—perusahaan yang sangat baik dalam menciptakan nilai sehingga tidak ada yang bisa menandinginya.\n\nGoogle tidak monopoli karena curang. Google monopoli karena mesin pencariannya jauh lebih baik dari siapapun. Apple tidak monopoli karena memaksa orang membeli iPhone. Apple monopoli karena produknya begitu diinginkan.\n\nPerusahaan kompetitif tidak pernah bisa membangun masa depan karena mereka terlalu sibuk berjuang untuk bertahan hidup hari ini. Monopolis memiliki kebebasan dan sumber daya untuk berpikir jangka panjang.` },
+      { title: 'Bab 3 — Teknologi & Kemanusiaan', content: `Ada kekhawatiran yang sering terdengar: teknologi akan mencuri pekerjaan manusia. Robot akan menggantikan kita. Algoritma akan membuat keputusan untuk kita.\n\nThiel punya perspektif berbeda. Komputer adalah alat, bukan saingan. Mereka sangat baik dalam memproses data terstruktur dengan kecepatan yang jauh melampaui manusia. Tapi manusia sangat baik dalam penalaran kontekstual, kreativitas, dan membuat penilaian di dunia yang berantakan.\n\nMasa depan terbaik bukanlah manusia VS mesin, melainkan manusia DAN mesin. LinkedIn tidak menggantikan headhunter—ia membantu mereka menemukan kandidat lebih efisien. PayPal tidak menggantikan analis penipuan—ia memberdayakan mereka dengan data.\n\nStartup yang paling berharga adalah yang menemukan cara terbaik untuk menggabungkan kekuatan unik manusia dan komputer.` },
+    ]
+  },
+  8: { chapters: [
+    { title:'Bab 1 — Perencanaan', content:`Sun Tzu berkata: Seni perang didasarkan pada penipuan. Ketika mampu menyerang, tampakkan ketidakmampuan; ketika menggunakan kekuatan, tampakkan kelemahan.\n\nTawarkan musuh umpan untuk memikatnya; buat kekacauan dan hancurkan dia. Jika dia kuat, hindari dia. Jika dia marah, ganggu dia.\n\nSeorang jenderal yang menang pertama-tama menghitung, kemudian berperang. Seorang jenderal yang kalah pertama-tama berperang, kemudian mencari kemenangan.` },
+    { title:'Bab 2 — Medan Perang', content:`Sun Tzu mengidentifikasi sembilan situasi berbeda di medan perang. Di tanah yang mudah buyar, jangan berperang. Di tanah persimpangan, bergabunglah dengan tetangga. Di tanah mati, bertempurlah.\n\nSeorang jenderal bijak adalah seperti ular gunung yang bisa menyerang dengan kepala atau ekornya, tergantung dari mana bahaya datang.` },
+    { title:'Bab 3 — Intelijen & Kepemimpinan', content:`Jika kamu mengenal musuh dan dirimu sendiri, kamu tidak perlu takut pada hasil seratus pertempuran.\n\nIntelijen adalah kunci. Mengetahui rencana musuh lebih berharga dari seribu tentara.\n\nSeorang jenderal efektif dipercaya pasukannya, tegas dalam disiplin, penuh perhatian pada anak buahnya, dan tidak membuang nyawa sembarangan.` },
+  ]},
+  // SEJARAH
+  9: { chapters: [
+    { title:'Bab 1 — Mengapa Eurasia Menang?', content:`Pertanyaan yang diajukan Jared Diamond terlihat sederhana tapi jawabannya mengubah cara kita memahami sejarah: mengapa orang Eropa menjajah Afrika dan Amerika, bukan sebaliknya?\n\nJawabannya, menurut Diamond, bukan karena superioritas ras atau kecerdasan. Melainkan karena geografi. Eurasia memiliki sumbu timur-barat yang memungkinkan tanaman dan hewan menyebar lebih mudah karena iklim yang serupa.\n\nBandingkan dengan Amerika yang memiliki sumbu utara-selatan—tanaman yang berhasil di Meksiko tidak langsung bisa tumbuh di Amerika Selatan karena perbedaan iklim yang ekstrem. Pertanian menyebar jauh lebih lambat.` },
+    { title:'Bab 2 — Kuman sebagai Senjata', content:`Ketika Pizarro mengalahkan Kekaisaran Inca dengan 168 orang melawan 80.000 tentara Inca, bukan hanya senjata baja dan kuda yang berperan. Kuman-lah senjata paling mematikan.\n\nOrang Eropa telah hidup berdekatan dengan hewan ternak selama ribuan tahun—sapi, babi, kuda, domba. Dari kedekatan ini lahir penyakit seperti cacar, campak, dan influenza.\n\nKetika mereka tiba di Amerika, penduduk asli yang tidak memiliki kekebalan terhadap penyakit ini hancur. Diperkirakan 90% penduduk asli Amerika meninggal akibat epidemi dalam satu abad pertama kontak dengan Eropa.` },
+    { title:'Bab 3 — Implikasi Masa Kini', content:`Pemahaman bahwa nasib peradaban ditentukan oleh geografi, bukan biologi, memiliki implikasi yang mendalam dan membebaskan.\n\nNegara-negara yang saat ini masih berkembang bukan karena rakyatnya "kurang cerdas" atau "kurang bekerja keras." Mereka berada dalam posisi yang lebih sulit karena kombinasi faktor geografis, ekologis, dan historis.\n\nPemahaman ini membuka jalan bagi kebijakan yang lebih adil: alih-alih menyalahkan budaya atau genetik, kita bisa fokus mengidentifikasi dan mengatasi hambatan struktural yang nyata.` },
+  ]},
+  10: { chapters: [
+    { title:'Bab 1 — Kebangkitan Hitler', content:`Januari 1933. Adolf Hitler dilantik sebagai Kanselir Jerman. Tak ada yang menyangka bahwa seorang seniman gagal asal Austria akan membawa negara industri terbesar Eropa menuju kehancuran total dalam dua belas tahun.\n\nShirer, yang menyaksikan langsung sebagai koresponden asing di Berlin, menggambarkan bagaimana demokrasi Weimar yang rapuh dihancurkan dari dalam. Kebakaran Reichstag dimanfaatkan sebagai dalih. Kebebasan pers dibungkam. Partai-partai oposisi dilarang.\n\nDalam hitungan bulan, Jerman berubah dari republik menjadi diktatur totaliter.` },
+    { title:'Bab 2 — Mesin Perang Nazi', content:`Jerman di bawah Nazi membangun mesin perang yang menakjubkan sekaligus mengerikan. Ekonomi yang hampir bangkrut dipompa dengan program persenjataan besar-besaran.\n\nBlitzkrieg—perang kilat—menggabungkan tank, artileri, dan pesawat dalam koordinasi yang belum pernah dilihat sebelumnya. Polandia jatuh dalam 5 minggu. Prancis dalam 6 minggu. Eropa Barat hampir seluruhnya berada di bawah kekuasaan Nazi pada 1940.\n\nNamun ekspansi ini menyimpan benih kehancurannya sendiri.` },
+    { title:'Bab 3 — Kejatuhan Reich', content:`Juni 1941. Hitler melanggar pakta non-agresi dan menyerang Uni Soviet dalam Operasi Barbarossa—keputusan yang akan terbukti fatal.\n\nPerang dua front, musim dingin Rusia, dan bergabungnya Amerika Serikat setelah Pearl Harbor mengubah keseimbangan kekuatan secara dramatis.\n\nApril 1945. Berlin digempur dari timur oleh Soviet dan dari barat oleh pasukan Sekutu. Hitler bunuh diri di bunkernnya pada 30 April. Seminggu kemudian, Jerman menyerah tanpa syarat.\n\nDua belas tahun Reich yang dijanjikan bertahan seribu tahun berakhir dalam abu dan reruntuhan.` },
+  ]},
+  11: { chapters: [
+    { title:'Bab 1 — Kedatangan Bangsa Eropa', content:`Abad ke-16 membawa perubahan radikal bagi kepulauan Nusantara. Bangsa Portugis tiba di Maluku pada 1511, membuka era kontak langsung dengan dunia perdagangan global.\n\nMereka diikuti Belanda, yang datang lebih sistematis dan agresif. VOC (Vereenigde Oost-Indische Compagnie) didirikan 1602—perusahaan multinasional pertama di dunia—dengan tujuan tunggal mengontrol perdagangan rempah-rempah.\n\nMelalui kombinasi militer, diplomasi, dan monopoli, Belanda perlahan-lahan mengubah jaringan perdagangan yang bebas menjadi sistem kolonial yang ketat.` },
+    { title:'Bab 2 — Perlawanan dan Tanam Paksa', content:`Perlawanan terhadap kolonialisme tidak pernah berhenti. Dari Sultan Agung di Mataram, Pangeran Diponegoro dengan Perang Jawa (1825-1830), hingga perlawanan Aceh yang berlangsung puluhan tahun.\n\nSistem Tanam Paksa (Cultuurstelsel) yang diberlakukan 1830 mewajibkan petani menyerahkan seperlima lahan mereka untuk tanaman ekspor. Kopi, tebu, nila—semuanya mengalir ke Belanda.\n\nKeuntungannya luar biasa bagi Belanda—menyelamatkan negeri itu dari kebangkrutan. Bagi petani Jawa, artinya kelaparan dan kemiskinan yang meluas.` },
+    { title:'Bab 3 — Jalan Menuju Kemerdekaan', content:`Abad ke-20 membawa kesadaran baru. Pendidikan kolonial, meskipun terbatas, melahirkan generasi terpelajar yang mulai mempertanyakan tatanan yang ada.\n\nSumpah Pemuda 1928—satu nusa, satu bangsa, satu bahasa—menjadi tonggak penting pembentukan identitas nasional. Bahasa Melayu dipilih sebagai bahasa persatuan, bukan Jawa yang dominan secara budaya.\n\nPendudukan Jepang (1942-1945), meskipun brutal, menghancurkan mitos keunggulan Barat dan melatih ribuan pemuda Indonesia dalam organisasi militer.\n\n17 Agustus 1945—dua hari setelah Jepang menyerah—Soekarno dan Hatta memproklamasikan kemerdekaan Indonesia.` },
+  ]},
+  19: { chapters: [
+    { title:'Bab 1 — Nyai Ontosoroh', content:`Minke adalah seorang priyayi Jawa yang beruntung mendapat pendidikan terbaik di HBS, sekolah Belanda bergengsi di Surabaya. Di sana ia belajar berpikir kritis, menulis, dan mempertanyakan tatanan yang dianggap wajar oleh orang-orang di sekelilingnya.\n\nSuatu hari ia bertemu Annelies Mellema, gadis Indo yang cantik, dan melalui Annelies ia mengenal ibunya: Nyai Ontosoroh. Perempuan ini adalah fenomena—seorang "nyai" atau gundik seorang Belanda yang telah mendidik dirinya sendiri menjadi pengusaha perkebunan yang cakap.\n\nNyai Ontosoroh tidak menerima takdirnya sebagai korban. Ia mengendalikan hidupnya sendiri, bahkan dalam sistem yang tidak memberinya hak apapun.` },
+    { title:'Bab 2 — Cinta dan Hukum Kolonial', content:`Minke jatuh cinta pada Annelies, dan dengan restu Nyai Ontosoroh, mereka menikah. Tapi cinta mereka harus berhadapan dengan mesin hukum kolonial yang dingin.\n\nHukum Belanda tidak mengakui pernikahan antara penduduk bumiputera dengan perempuan Indo yang dianggap "Eropa". Annelies, meskipun lahir dan besar di Indonesia, secara hukum adalah warga negara Belanda.\n\nKetika ayah Belanda Annelies meninggal, keluarga dari Belanda datang menuntut hak waris. Dan hukum—hukum yang tidak pernah berpihak pada bumiputera—mendukung mereka.` },
+    { title:'Bab 3 — Kebangkitan Nasionalisme', content:`Pramoedya tidak hanya menulis kisah cinta. Ia menulis tentang kelahiran kesadaran. Minke, melalui penderitaannya, mulai memahami bahwa nasibnya bukan nasib pribadi—melainkan nasib seluruh bangsa yang terjajah.\n\nIa mulai menulis. Artikel-artikel tentang ketidakadilan, tentang martabat manusia, tentang perlunya bangsa ini berdiri di atas kakinya sendiri.\n\nBumi Manusia adalah buku pertama dari Tetralogi Buru—ditulis Pramoedya saat ia menjadi tahanan di Pulau Buru tanpa pena, dikisahkan pada sesama tahanan, baru dituliskan setelah ia mendapat akses kertas. Dari ketidakadilan yang paling nyata lahir karya yang paling abadi.` },
+  ]},
+  25: { chapters: [
+    { title:'Bab 1 — Oceania, 1984', content:`Winston Smith bekerja di Kementerian Kebenaran—ironi yang sempurna, karena tugasnya adalah memalsukan sejarah. Setiap fakta yang tidak sesuai dengan kebijakan Partai dihapus dan diganti. Masa lalu terus-menerus ditulis ulang.\n\n"Siapa yang mengendalikan masa lalu, mengendalikan masa depan. Siapa yang mengendalikan masa kini, mengendalikan masa lalu."\n\nBig Brother mengawasi dari setiap sudut. Teleskrin di setiap ruangan merekam dan mengirimkan setiap gerakan, setiap ekspresi wajah. Polisi Pikiran bisa menangkap seseorang karena "kejahatan pikiran"—memiliki pikiran yang tidak loyal pada Partai.` },
+    { title:'Bab 2 — Cinta sebagai Perlawanan', content:`Dalam dunia yang mengkriminalisasi segala bentuk privasi dan keintiman, Winston bertemu Julia. Cinta mereka adalah tindakan politik—sebuah pemberontakan kecil tapi berani terhadap sistem yang ingin mengontrol segalanya, termasuk hasrat manusiawi.\n\nMereka menyewa sebuah kamar tua di atas toko seorang pria lanjut usia, jauh dari teleskrin. Di sana mereka berbicara bebas, membuat cinta, bermimpi tentang masa depan yang berbeda.\n\nWinston juga menjalin kontak dengan O'Brien, anggota tinggi Partai yang tampaknya simpatik pada pemberontakan.` },
+    { title:'Bab 3 — Ruang 101', content:`Pengkhianatan datang dari tempat yang tidak disangka. O'Brien ternyata adalah anggota Polisi Pikiran yang telah mengawasi Winston bertahun-tahun.\n\nDi Kementerian Cinta, Winston mengalami penyiksaan yang dirancang bukan hanya untuk menghancurkan tubuh, tapi untuk menghancurkan pikiran—membuatnya benar-benar percaya bahwa dua tambah dua sama dengan lima jika Partai mengatakan demikian.\n\nPesan Orwell jelas dan mengerikan: bahaya totalitarianisme bukan hanya ia membunuh tubuh, melainkan ia bisa membunuh kebenaran itu sendiri.` },
+  ]},
+  29: { chapters: [
+    { title:'Bab 1 — Kode yang Bersih', content:`Apa itu kode yang bersih? Bjarne Stroustrup, pencipta C++, menjawab: kode yang elegan dan efisien. Grady Booch: kode yang sederhana dan langsung, membaca seperti prosa yang ditulis dengan baik.\n\nKode yang bersih bukan tentang kepintaran. Kode yang pintarnya dipamerkan justru sering sulit dibaca. Kode bersih adalah kode yang jelas maksudnya, mudah dipahami orang lain, dan mudah dipelihara.\n\nRobert Martin mengingatkan: kita membaca kode jauh lebih sering dari kita menulisnya. Rasio membaca vs menulis adalah lebih dari 10:1. Jadi kode yang mudah dibaca bukan kemewahan—itu kebutuhan.` },
+    { title:'Bab 2 — Nama yang Bermakna', content:`Penamaan adalah salah satu hal yang paling sulit dalam pemrograman—dan paling penting. Nama yang baik menghilangkan kebutuhan komentar. Nama yang buruk menyesatkan lebih berbahaya dari tidak ada nama sama sekali.\n\nGunakan nama yang mengungkapkan maksud: bukan "d" tapi "daysSinceModification". Bukan "list1" tapi "accountList".\n\nHindari disinformasi: jangan panggil kelompok akun "accountList" kecuali itu benar-benar List. Gunakan perbedaan bermakna: "a1" dan "a2" tidak memberikan informasi apapun.\n\nNama panjang yang deskriptif lebih baik daripada nama pendek yang membingungkan. Waktu yang dihabiskan memilih nama yang baik dihemat berkali-kali saat membaca kode.` },
+    { title:'Bab 3 — Fungsi dan Komentar', content:`Fungsi harus melakukan satu hal. Satu hal saja. Dan melakukannya dengan baik. Jika fungsi Anda membutuhkan nama seperti "saveAndUpdateAndNotify", itu tiga fungsi, bukan satu.\n\nFungsi yang baik kecil. Sangat kecil. Dua puluh baris sudah banyak. Sepuluh baris lebih baik.\n\nTentang komentar: komentar terbaik adalah tidak ada komentar—karena kode sudah cukup jelas. Komentar adalah kegagalan untuk mengekspresikan diri dalam kode.\n\nKomentar bohong lebih berbahaya dari tidak ada komentar. Kode berubah, komentar sering tidak diperbarui, dan komentar yang salah menyesatkan siapapun yang membacanya.` },
+  ]},
+  39: { chapters: [
+    { title:'Bab 1 — Dua Sistem Berpikir', content:`Kahneman memperkenalkan dua sistem yang menjalankan pikiran kita. Sistem 1 bekerja cepat, otomatis, intuitif—ia yang membuat Anda berkedip, mengemudi di jalan yang familiar, atau menyelesaikan kalimat "garam dan...".\n\nSistem 2 lambat, disengaja, analitis—ia yang Anda gunakan saat menghitung 17 dikali 24, atau saat belajar mengemudi untuk pertama kalinya.\n\nMasalahnya, Sistem 2 malas. Kita cenderung menggunakan Sistem 1 untuk hampir semua keputusan, bahkan yang membutuhkan analisis mendalam. Dan Sistem 1 penuh dengan bias yang kita tidak sadari.` },
+    { title:'Bab 2 — Bias Kognitif', content:`Kahneman mendokumentasikan puluhan bias yang mempengaruhi penilaian kita. Anchoring: angka pertama yang kita dengar secara tidak sadar mempengaruhi estimasi kita selanjutnya.\n\nAvailability heuristic: kita menilai probabilitas berdasarkan seberapa mudah contoh muncul di pikiran. Kematian akibat serangan hiu terasa lebih umum dari kematian akibat jatuh dari tangga—padahal sebaliknya—karena liputan media lebih sering.\n\nKonfirmasi bias: kita mencari informasi yang mengkonfirmasi apa yang sudah kita percaya. Framing effect: cara informasi disajikan mengubah keputusan kita, meski kontennya sama.` },
+    { title:'Bab 3 — Keputusan dan Kebahagiaan', content:`Kahneman membedakan antara "experiencing self" (diri yang mengalami) dan "remembering self" (diri yang mengingat). Keduanya sering tidak setuju.\n\nExperimenting self hidup di masa kini—ia merasakan setiap momen. Remembering self membuat cerita tentang hidup kita berdasarkan puncak-puncak dan bagaimana sesuatu berakhir.\n\nEksperimen terkenal: pasien yang mengalami prosedur menyakitkan merasa lebih baik jika akhir prosedur lebih ringan—meski total rasa sakitnya lebih besar. Remembering self mendominasi.\n\nImplikasinya: ketika kita membuat keputusan tentang "kebahagiaan masa depan", kita sering memprediksi berdasarkan remembering self—dan meleset.` },
+  ]},
+  49: { chapters: [
+    { title:'Bab 1 — Gen Egois', content:`Richard Dawkins membalik cara kita memandang evolusi. Bukan individu yang berjuang untuk bertahan hidup. Bukan spesies yang berevolusi untuk kebaikan kelompok. Melainkan gen yang menggunakan tubuh sebagai kendaraan untuk memperbanyak dirinya.\n\nGambaran ini mungkin terasa dingin dan mekanistik. Tapi ia memiliki kekuatan penjelasan yang luar biasa. Mengapa induk rela mati untuk anaknya? Karena anak membawa setengah gen sang induk—mati demi anak adalah cara gen untuk bertahan.\n\nMengapa ada altruisme? Dawkins memperkenalkan konsep "kin selection"—kita cenderung membantu mereka yang berbagi gen dengan kita, dengan intensitas yang proporsional dengan kedekatan genetik.` },
+    { title:'Bab 2 — Replikator dan Meme', content:`Gen adalah replikator—entitas yang membuat salinan dirinya sendiri. Apa yang dibutuhkan replikator untuk berhasil? Longevity (ketahanan), fecundity (kesuburan), dan copying fidelity (kesetiaan penyalinan).\n\nDawkins kemudian mengajukan ide yang akan menjadi sangat berpengaruh: jika gen adalah replikator biologis, apakah ada replikator kultural? Ia menyebutnya meme—unit budaya yang menyebar dari otak ke otak.\n\nLagu yang mudah diingat, fashion, ide filosofis, cara memasak—semuanya adalah meme yang bersaing untuk "tempat" di benak manusia. Meme yang berhasil menyebar dan bertahan, yang gagal lenyap.\n\nKonsep ini, meski kontroversial, membuka cara baru memahami evolusi kebudayaan.` },
+    { title:'Bab 3 — Melampaui Gen', content:`Apakah kita hanya robot yang dikendalikan gen egois? Dawkins tidak berpikir demikian—dan ini mungkin bagian paling penting dari bukunya.\n\nManusia adalah satu-satunya spesies yang bisa secara aktif menentang dikttat genetiknya. Kita menggunakan kontrasepsi—secara langsung melawan dorongan genetik untuk bereproduksi. Kita mengadopsi anak yang tidak memiliki gen kita. Kita berkorban untuk orang asing.\n\nGen mungkin egois, tapi kita tidak harus demikian. Justru karena kita memahami cara kerja gen, kita bisa memilih untuk bertindak berbeda.\n\n"Kita adalah satu-satunya makhluk di Bumi yang bisa memberontak melawan tirani para replikator egois."` },
+  ]},
+  59: { chapters: [
+    { title:'Bab 1 — Surat Misterius', content:`Sophie Amundsen, 14 tahun, pulang ke rumah dan menemukan amplop di kotak surat. Di dalamnya hanya dua pertanyaan: "Siapakah kamu?" dan "Dari mana datangnya dunia?"\n\nPertanyaan yang tampak sederhana itu mengguncang Sophie. Ia yang selama ini tidak pernah memikirkan hal semacam itu tiba-tiba merasa betapa anehnya fakta bahwa ia ada—bahwa ada sesuatu, bukan tidak ada.\n\nDi hari berikutnya, surat lain datang. Kali ini tentang filsuf-filsuf Yunani pertama yang mulai mempertanyakan dunia dengan akal, bukan mitos. Thales, Anaximander, Heraclitus—mereka semua bertanya: apa substansi dasar dari segala sesuatu?\n\nSiapa yang mengirim surat-surat ini? Dan mengapa?` },
+    { title:'Bab 2 — Dari Plato ke Kant', content:`Melalui surat-surat dan pertemuan misterius dengan Albert Knox, Sophie menjalani kursus kilat sejarah filsafat.\n\nPlato mengajarkan bahwa dunia yang kita lihat hanyalah bayangan dari "dunia ide" yang sempurna dan abadi. Kursi yang kita duduki adalah salinan tidak sempurna dari "ide kursi" yang sempurna.\n\nAristotle tidak setuju. Baginya, bentuk tidak terpisah dari materi. Pohon nyata ada di sini, bukan di dunia ide yang jauh.\n\nLalu datang Descartes dengan keraguan metodisnya: "Cogito ergo sum"—aku berpikir, maka aku ada. Satu-satunya hal yang tidak bisa diragukan adalah fakta bahwa ada yang sedang meragukan.\n\nKant menyempurnakan dengan mengatakan bahwa kita tidak pernah mengalami realitas "apa adanya"—kita selalu mengalaminya melalui filter persepsi dan kategori pikiran kita.` },
+    { title:'Bab 3 — Misteri yang Lebih Dalam', content:`Semakin dalam Sophie belajar filsafat, semakin aneh sesuatu yang terjadi. Ia mulai menemukan surat-surat yang ditujukan kepada seseorang bernama Hilde, dari ayah yang tampaknya mengenal Albert Knox dan tahu tentang pelajaran Sophie.\n\nPerlahan-lahan terungkap: Sophie dan Albert mungkin bukan manusia nyata. Mereka mungkin adalah tokoh dalam sebuah buku yang sedang ditulis oleh ayah Hilde—sebuah hadiah ulang tahun untuk putrinya.\n\nGaarder menggunakan fiksi dalam fiksi untuk menanyakan pertanyaan filsafat paling dalam: bagaimana kita tahu kita nyata? Bisakah tokoh fiksi "sadar"? Dan jika kita diciptakan oleh sesuatu yang lebih besar dari kita—Tuhan, evolusi, atau penulis novel—apakah kebebasan kita masih bermakna?` },
+  ]},
+  69: { chapters: [
+    { title:'Bab 1 — Visi-Misi-Eksekusi', content:`Eric Ries mendirikan sebuah startup dengan penuh keyakinan. Produknya teknis sempurna. Timnya luar biasa. Strateginya matang. Dan kemudian... tidak ada yang menggunakannya.\n\nDari kegagalan ini lahir metodologi Lean Startup. Masalah startup bukan kurangnya ide brilian atau tenaga. Masalahnya adalah membangun sesuatu yang tidak diinginkan siapapun.\n\nSolusinya bukan lebih banyak perencanaan—melainkan lebih cepat belajar. Ries memperkenalkan siklus Build-Measure-Learn: bangun produk sesederhana mungkin, ukur respons pengguna nyata, dan pelajari apakah asumsi Anda benar.\n\nKunci: "asumsi". Setiap business plan adalah sekumpulan asumsi yang belum diuji. Tugas startup adalah menguji asumsi itu secepat dan semurah mungkin.` },
+    { title:'Bab 2 — MVP dan Pivot', content:`Minimum Viable Product (MVP) adalah versi produk yang cukup untuk menguji hipotesis paling penting dengan usaha minimum.\n\nDRopbox tidak membangun produk yang sempurna dulu. Mereka membuat video demo 3 menit yang menjelaskan konsepnya. Ratusan ribu orang mendaftar untuk beta testing—membuktikan ada permintaan sebelum satu baris kode ditulis.\n\nZappos tidak membangun gudang sepatu dulu. Pendirinya memfoto sepatu dari toko lokal, memajangnya online, dan ketika ada yang memesan, ia pergi ke toko membeli dan mengirimnya. Membuktikan konsep dengan risiko minimal.\n\nPivot adalah perubahan arah strategis—bukan kegagalan. Instagram awalnya adalah aplikasi check-in bernama Burbn. Ketika mereka melihat pengguna hanya menggunakan fitur foto, mereka pivot. Twitter lahir dari pivot sebuah startup podcast bernama Odeo.` },
+    { title:'Bab 3 — Metrics yang Bermakna', content:`Ries membedakan antara "vanity metrics" dan "actionable metrics". Vanity metrics terlihat bagus tapi tidak membantu mengambil keputusan.\n\nTotal pengguna yang terdaftar adalah vanity metric—pengguna yang mendaftar tapi tidak pernah kembali tidak berarti apa-apa. Daily Active Users adalah actionable metric—ia mengukur nilai nyata yang diberikan produk.\n\nCohort analysis membantu melihat apakah produk membaik dari waktu ke waktu: apakah pengguna yang mendaftar bulan ini lebih aktif dari pengguna yang mendaftar tiga bulan lalu?\n\nInnovation accounting: tetapkan learning milestones, bukan hanya business milestones. Tujuan awal bukan profit—tujuan awal adalah menemukan model bisnis yang bisa diskalakan.` },
+  ]},
+  74: { chapters: [
+    { title:'Bab 1 — Tidak Ada yang Gila', content:`Morgan Housel memulai dengan observasi: ketika Anda melihat seseorang membuat keputusan finansial yang tampak bodoh, mungkin mereka tidak bodoh. Mereka hanya punya pengalaman yang berbeda dengan uang.\n\nSeseorang yang tumbuh dalam kemiskinan, yang pernah merasakan kulkas kosong dan tagihan yang tidak terbayar, akan selalu lebih takut terhadap risiko—bahkan saat kondisi keuangannya sudah jauh lebih baik. Seseorang yang tumbuh kaya mungkin terlalu percaya diri.\n\nTidak ada satu pun cara "rasional" bersikap terhadap uang yang berlaku universal—karena kita semua membawa latar belakang emosional yang berbeda.` },
+    { title:'Bab 2 — Kekuatan Waktu', content:`Housel menceritakan kisah Ronald Read: penjaga pintu dan montir bengkel yang hidup sederhana, meninggal di usia 92 dengan kekayaan $8 juta yang disumbangkan ke rumah sakit dan perpustakaan setempat.\n\nBagaimana? Ia membeli saham perusahaan-perusahaan bagus dan tidak pernah menjualnya. Selama puluhan tahun.\n\nKompound adalah keajaiban matematika yang tidak intuitif. Warren Buffett memiliki kekayaan lebih dari $80 miliar—tapi lebih dari $75 miliar diperoleh setelah usianya 60 tahun. Compounding membutuhkan waktu untuk bekerja.\n\nMasalah terbesar investor bukan memilih saham yang salah—melainkan tidak sabar. Menjual saat pasar turun, membeli saat euforia, terus-menerus masuk keluar.` },
+    { title:'Bab 3 — Cukup', content:`Salah satu kata yang paling sulit dalam keuangan adalah "cukup." Banyak orang yang mengejar lebih dan lebih—lebih kaya, lebih sukses, lebih terkenal—dan kehilangan segalanya dalam prosesnya.\n\nHousel menceritakan skandal Bernie Madoff: orang-orang kaya yang kehilangan segalanya bukan karena mereka tidak punya pilihan, melainkan karena mereka tidak tahu kapan harus berhenti.\n\nKebebasan finansial bukan tentang angka tertentu—melainkan tentang kemampuan bangun pagi dan memilih apa yang akan Anda lakukan hari itu. Kebebasan adalah dividen tertinggi dari uang.\n\nKekayaan sejati adalah aset yang belum dikonversi menjadi konsumsi. Apa yang tidak Anda beli, bukan apa yang Anda beli.` },
+  ]},
+};
+
+// ===== READER STATE =====
+let readerBookId = null;
+let readerChapter = 0;
+let readerFontSize = 18;
+let readerDark = true;
+
+function openReader(id) {
+  readerBookId = id;
+  readerChapter = 0;
+  const b = books.find(x => x.id===id);
+  document.getElementById('readerTitle').textContent = b.judul;
+  document.getElementById('readerAuthor').textContent = b.pengarang;
+  renderReaderChapter();
+  document.getElementById('readerModal').classList.add('open');
+  logActivity('📖', `Membaca <strong>${b.judul}</strong>`);
+}
+
+function closeReader() {
+  document.getElementById('readerModal').classList.remove('open');
+}
+
+function renderReaderChapter() {
+  const content = bookContents[readerBookId];
+  if (!content) {
+    document.getElementById('readerBody').innerHTML = `<div style="text-align:center;color:var(--muted);padding:60px 0"><span style="font-size:3rem">📄</span><p style="margin-top:12px">Konten buku belum tersedia.</p></div>`;
+    document.getElementById('chapterNav').innerHTML = '';
+    document.getElementById('chapterProgress').textContent = '';
+    return;
+  }
+  const chapters = content.chapters;
+  const ch = chapters[readerChapter];
+
+  // Chapter nav
+  document.getElementById('chapterNav').innerHTML = chapters.map((c,i) =>
+    `<button class="view-btn ${i===readerChapter?'active':''}" style="white-space:nowrap;font-size:0.78rem" onclick="goChapter(${i})">${c.title.split('—')[0].trim()}</button>`
+  ).join('');
+
+  // Body
+  const paragraphs = ch.content.split('\n\n').map(p =>
+    `<p style="margin-bottom:1.6em;text-align:justify">${p.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</p>`
+  ).join('');
+
+  document.getElementById('readerBody').innerHTML = `
+    <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;margin-bottom:28px;line-height:1.3">${ch.title}</h2>
+    <div style="font-size:${readerFontSize}px;line-height:1.85;font-family:'DM Sans',sans-serif">${paragraphs}</div>`;
+  document.getElementById('readerBody').scrollTop = 0;
+
+  // Progress
+  document.getElementById('chapterProgress').textContent = `Bab ${readerChapter+1} / ${chapters.length}`;
+
+  // Buttons
+  document.getElementById('prevChBtn').disabled = readerChapter === 0;
+  document.getElementById('nextChBtn').disabled = readerChapter === chapters.length - 1;
+  document.getElementById('prevChBtn').style.opacity = readerChapter === 0 ? '0.3' : '1';
+  document.getElementById('nextChBtn').style.opacity = readerChapter === chapters.length-1 ? '0.3' : '1';
+}
+
+function goChapter(i) { readerChapter = i; renderReaderChapter(); }
+
+function changeChapter(dir) {
+  const content = bookContents[readerBookId];
+  if (!content) return;
+  const max = content.chapters.length - 1;
+  readerChapter = Math.max(0, Math.min(max, readerChapter + dir));
+  renderReaderChapter();
+}
+
+function changeFontSize(d) {
+  readerFontSize = Math.max(13, Math.min(26, readerFontSize + d));
+  renderReaderChapter();
+}
+
+function toggleReaderTheme() {
+  readerDark = !readerDark;
+  const modal = document.querySelector('#readerModal > div');
+  if (readerDark) {
+    modal.style.background = 'var(--bg)';
+    document.getElementById('readerBody').style.color = 'var(--text)';
+    document.getElementById('themeBtn').textContent = '🌙';
+  } else {
+    modal.style.background = '#faf8f3';
+    document.getElementById('readerBody').style.color = '#2d2d2d';
+    document.getElementById('themeBtn').textContent = '☀️';
+  }
+}
+
+document.getElementById('readerModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeReader(); });
+
+let nextId = 79;
+let editingId = null;
+let activeCategory = 'Semua';
+let bookView = 'grid';
+let currentView = 'koleksi';
+
+// ===== RENDER =====
+function renderAll() {
+  renderStats();
+  renderCategories();
+  renderBooks();
+  renderActivities();
+  renderPeminjaman();
+}
+
+function renderStats() {
+  const total = books.length;
+  const dipinjam = books.reduce((s,b) => s + b.dipinjam, 0);
+  const tersedia = books.reduce((s,b) => s + Math.max(0, b.stok - b.dipinjam), 0);
+  const cats = new Set(books.map(b => b.kategori)).size;
+  document.getElementById('totalBuku').textContent = total;
+  document.getElementById('bukuTersedia').textContent = tersedia;
+  document.getElementById('sedangDipinjam').textContent = dipinjam;
+  document.getElementById('totalKategori').textContent = cats;
+}
+
+function renderCategories() {
+  const catCounts = {};
+  books.forEach(b => { catCounts[b.kategori] = (catCounts[b.kategori] || 0) + 1; });
+
+  let html = `<button class="cat-item ${activeCategory==='Semua'?'active':''}" onclick="filterCat('Semua')">
+    <span class="cat-dot" style="background:#8b949e"></span>
+    <span class="cat-name">Semua</span>
+    <span class="badge">${books.length}</span>
+  </button>`;
+
+  Object.entries(catCounts).forEach(([cat, count]) => {
+    const c = CATS[cat] || { color:'#8b949e', emoji:'📚' };
+    html += `<button class="cat-item ${activeCategory===cat?'active':''}" onclick="filterCat('${cat}')">
+      <span class="cat-dot" style="background:${c.color}"></span>
+      <span class="cat-name">${c.emoji} ${cat}</span>
+      <span class="badge">${count}</span>
+    </button>`;
+  });
+
+  document.getElementById('catList').innerHTML = html;
+}
+
+function renderBooks() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const sort = document.getElementById('sortSelect').value;
+
+  let filtered = books.filter(b => {
+    const matchCat = activeCategory === 'Semua' || b.kategori === activeCategory;
+    const matchQ = !q || b.judul.toLowerCase().includes(q) || b.pengarang.toLowerCase().includes(q) || (b.isbn||'').includes(q);
+    return matchCat && matchQ;
+  });
+
+  filtered.sort((a,b) => {
+    if (sort === 'judul') return a.judul.localeCompare(b.judul);
+    if (sort === 'tahun') return b.tahun - a.tahun;
+    if (sort === 'pengarang') return a.pengarang.localeCompare(b.pengarang);
+  });
+
+  const container = document.getElementById('bookContainer');
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state"><span class="emoji">🔍</span><p>Tidak ada buku yang ditemukan.</p></div>`;
+    return;
+  }
+
+  if (bookView === 'grid') {
+    container.innerHTML = `<div class="book-grid">${filtered.map(bookCardHTML).join('')}</div>`;
+  } else {
+    container.innerHTML = `<div class="book-list-view">${filtered.map(bookListHTML).join('')}</div>`;
+  }
+}
+
+function bookCardHTML(b) {
+  const c = CATS[b.kategori] || { color:'#8b949e', bg:'rgba(139,148,158,0.1)', emoji:'📚' };
+  const avail = b.stok - b.dipinjam;
+  return `<div class="book-card" onclick="openDetail(${b.id})" style="animation-delay:${Math.random()*0.2}s">
+    <div class="book-cover" style="background:${c.bg}">${c.emoji}</div>
+    <div class="book-meta">
+      <div class="book-title">${b.judul}</div>
+      <div class="book-author">${b.pengarang} · ${b.tahun}</div>
+      <div class="book-footer">
+        <span class="book-cat" style="background:${c.bg};color:${c.color}">${b.kategori}</span>
+        <span class="${avail>0?'avail-dot':'unavail-dot'}" title="${avail>0?avail+' tersedia':'Habis'}"></span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bookListHTML(b) {
+  const c = CATS[b.kategori] || { color:'#8b949e', emoji:'📚' };
+  const avail = b.stok - b.dipinjam;
+  return `<div class="book-list-item" onclick="openDetail(${b.id})">
+    <div class="book-list-emoji">${c.emoji}</div>
+    <div class="book-list-info">
+      <div class="book-list-title">${b.judul}</div>
+      <div class="book-list-sub">${b.pengarang} · ${b.tahun} · <span style="color:${c.color}">${b.kategori}</span></div>
+    </div>
+    <span class="status-badge ${avail>0?'status-available':'status-unavailable'}">${avail>0?'✓ '+avail+' tersedia':'✗ Habis'}</span>
+  </div>`;
+}
+
+function renderActivities() {
+  const mini = activities.slice(0,3).map(a => `
+    <div class="activity-item">
+      <span class="activity-icon">${a.icon}</span>
+      <div><div class="activity-text">${a.text}</div><div class="activity-time">${a.time}</div></div>
+    </div>`).join('');
+  document.getElementById('miniActivity').innerHTML = mini;
+
+  const full = activities.map(a => `
+    <div class="activity-item">
+      <span class="activity-icon">${a.icon}</span>
+      <div><div class="activity-text">${a.text}</div><div class="activity-time">${a.time}</div></div>
+    </div>`).join('');
+  document.getElementById('fullActivity').innerHTML = full || '<p style="padding:16px;color:var(--muted);font-size:.88rem">Belum ada aktivitas.</p>';
+}
+
+function renderPeminjaman() {
+  const statusColor = { 'Aktif': '#3fb950', 'Terlambat': '#f85149', 'Selesai': '#8b949e' };
+  const html = peminjaman.map(p => `
+    <div class="book-list-item" style="cursor:default">
+      <div style="font-size:1.5rem">👤</div>
+      <div class="book-list-info">
+        <div class="book-list-title">${p.peminjam}</div>
+        <div class="book-list-sub">📖 ${p.buku} · Kembali: ${p.kembali}</div>
+      </div>
+      <span class="status-badge" style="background:${statusColor[p.status]}22;color:${statusColor[p.status]}">${p.status}</span>
+    </div>`).join('');
+  document.getElementById('pinjamList').innerHTML = html || '<p style="padding:16px;color:var(--muted)">Tidak ada peminjaman aktif.</p>';
+}
+
+// ===== ACTIONS =====
+function filterCat(cat) {
+  activeCategory = cat;
+  renderCategories();
+  renderBooks();
+}
+
+function setBookView(v) {
+  bookView = v;
+  document.getElementById('gridBtn').className = 'view-btn' + (v==='grid'?' active':'');
+  document.getElementById('listBtn').className = 'view-btn' + (v==='list'?' active':'');
+  renderBooks();
+}
+
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['koleksi','pinjam','aktivitas'][i] === v);
+  });
+  document.getElementById('viewKoleksi').style.display = v==='koleksi'?'':'none';
+  document.getElementById('viewPinjam').style.display = v==='pinjam'?'':'none';
+  document.getElementById('viewAktivitas').style.display = v==='aktivitas'?'':'none';
+  document.getElementById('heroSection').style.display = v==='koleksi'?'':'none';
+}
+
+// ===== MODAL TAMBAH/EDIT =====
+function openAddModal(id=null) {
+  editingId = id;
+  document.getElementById('modalTitle').textContent = id ? '✏️ Edit Buku' : '📖 Tambah Buku Baru';
+  if (id) {
+    const b = books.find(x => x.id===id);
+    document.getElementById('fJudul').value = b.judul;
+    document.getElementById('fPengarang').value = b.pengarang;
+    document.getElementById('fTahun').value = b.tahun;
+    document.getElementById('fIsbn').value = b.isbn || '';
+    document.getElementById('fKategori').value = b.kategori;
+    document.getElementById('fDeskripsi').value = b.deskripsi || '';
+    document.getElementById('fStok').value = b.stok;
+  } else {
+    document.getElementById('fJudul').value='';
+    document.getElementById('fPengarang').value='';
+    document.getElementById('fTahun').value='';
+    document.getElementById('fIsbn').value='';
+    document.getElementById('fKategori').value='Fiksi';
+    document.getElementById('fDeskripsi').value='';
+    document.getElementById('fStok').value='1';
+  }
+  document.getElementById('addModal').classList.add('open');
+}
+
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+
+function saveBook() {
+  const judul = document.getElementById('fJudul').value.trim();
+  const pengarang = document.getElementById('fPengarang').value.trim();
+  if (!judul || !pengarang) { showToast('Judul dan pengarang wajib diisi!', 'error'); return; }
+
+  const data = {
+    judul, pengarang,
+    tahun: parseInt(document.getElementById('fTahun').value) || new Date().getFullYear(),
+    isbn: document.getElementById('fIsbn').value.trim(),
+    kategori: document.getElementById('fKategori').value,
+    deskripsi: document.getElementById('fDeskripsi').value.trim(),
+    stok: parseInt(document.getElementById('fStok').value) || 1,
+  };
+
+  if (editingId) {
+    const idx = books.findIndex(b => b.id===editingId);
+    books[idx] = { ...books[idx], ...data };
+    logActivity('✏️', `Buku <strong>${judul}</strong> berhasil diperbarui`);
+    showToast('Buku berhasil diperbarui! ✅');
+  } else {
+    books.push({ id:nextId++, dipinjam:0, ...data });
+    logActivity('➕', `Buku <strong>${judul}</strong> ditambahkan ke koleksi`);
+    showToast('Buku berhasil ditambahkan! 🎉');
+  }
+  closeAddModal();
+  renderAll();
+}
+
+// ===== DETAIL MODAL =====
+function openDetail(id) {
+  const b = books.find(x => x.id===id);
+  const c = CATS[b.kategori] || { color:'#8b949e', bg:'rgba(139,148,158,0.1)', emoji:'📚' };
+  const avail = b.stok - b.dipinjam;
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-cover" style="background:${c.bg}">${c.emoji}</div>
+    <div style="margin-bottom:12px">
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;margin-bottom:4px">${b.judul}</h2>
+      <p style="color:var(--muted);font-size:.9rem">${b.pengarang}</p>
+    </div>
+    ${b.deskripsi ? `<p style="font-size:.88rem;color:var(--muted);line-height:1.6;margin-bottom:16px">${b.deskripsi}</p>` : ''}
+    <div class="detail-info">
+      <div class="info-row"><span class="info-key">Kategori</span><span class="book-cat" style="background:${c.bg};color:${c.color}">${b.kategori}</span></div>
+      <div class="info-row"><span class="info-key">Tahun Terbit</span><span class="info-val">${b.tahun}</span></div>
+      ${b.isbn ? `<div class="info-row"><span class="info-key">ISBN</span><span class="info-val" style="font-family:'DM Mono',monospace;font-size:.85rem">${b.isbn}</span></div>` : ''}
+      <div class="info-row"><span class="info-key">Total Stok</span><span class="info-val">${b.stok} buku</span></div>
+      <div class="info-row"><span class="info-key">Sedang Dipinjam</span><span class="info-val">${b.dipinjam} buku</span></div>
+      <div class="info-row"><span class="info-key">Status</span>
+        <span class="status-badge ${avail>0?'status-available':'status-unavailable'}">${avail>0?'✓ '+avail+' Tersedia':'✗ Tidak Tersedia'}</span>
+      </div>
+    </div>`;
+
+  document.getElementById('detailFooter').innerHTML = `
+    <button class="btn btn-ghost" onclick="closeDetailModal()">Tutup</button>
+    <button class="btn btn-ghost" onclick="closeDetailModal();openAddModal(${b.id})">✏️ Edit</button>
+    <button class="btn btn-primary" onclick="closeDetailModal();openReader(${b.id})" style="background:var(--accent2);border-color:var(--accent2)">📖 Baca</button>
+    ${avail>0 ? `<button class="btn btn-primary" onclick="pinjamBuku(${b.id})">📤 Pinjam</button>` : ''}
+    <button class="btn" style="background:rgba(248,81,73,.15);color:#f85149;border-color:#f85149" onclick="deleteBook(${b.id})">🗑️</button>`;
+
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function closeDetailModal() { document.getElementById('detailModal').classList.remove('open'); }
+
+function pinjamBuku(id) {
+  const b = books.find(x => x.id===id);
+  b.dipinjam++;
+  peminjaman.unshift({ peminjam:'Pengunjung', buku:b.judul, tanggal:today(), kembali:addDays(14), status:'Aktif' });
+  logActivity('📥', `Buku <strong>${b.judul}</strong> berhasil dipinjam`);
+  showToast(`"${b.judul}" berhasil dipinjam! 📚`);
+  closeDetailModal();
+  renderAll();
+}
+
+function deleteBook(id) {
+  const b = books.find(x => x.id===id);
+  if (!confirm(`Hapus buku "${b.judul}"?`)) return;
+  books = books.filter(x => x.id!==id);
+  logActivity('🗑️', `Buku <strong>${b.judul}</strong> dihapus dari koleksi`);
+  showToast('Buku berhasil dihapus.', 'error');
+  closeDetailModal();
+  renderAll();
+}
+
+// ===== UTILS =====
+function logActivity(icon, text) {
+  activities.unshift({ icon, text, time:'Baru saja' });
+  if (activities.length > 20) activities.pop();
+}
+
+function today() { return new Date().toISOString().split('T')[0]; }
+function addDays(n) {
+  const d = new Date();
+  d.setDate(d.getDate()+n);
+  return d.toISOString().split('T')[0];
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toastIcon').textContent = type==='success' ? '✅' : '❌';
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Close modal on overlay click
+document.getElementById('addModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeAddModal(); });
+document.getElementById('detailModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeDetailModal(); });
+
+// ===== INIT =====
+renderAll();
+</script>
+</body>
+</html>
